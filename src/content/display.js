@@ -19,6 +19,9 @@
     let menuOpen = false;
     let lastY = Infinity;
     let outTop = false;      // the pointer left the page through the top and hasn't come back
+    let prevY = Infinity;    // previous pointer y (for the direction of travel)
+    let exitX = -1;
+    let exitY = -1;
     let showT = null;
     let hideT = null;
 
@@ -57,8 +60,11 @@
 
     // ---------- page observers ----------
     function onMove(e) {
-      outTop = false;
+      // The browser can send a synthetic move at the exit point (e.g. on focus changes): that is
+      // not the pointer coming back into the page.
+      if (!(outTop && e.clientX === exitX && e.clientY === exitY)) outTop = false;
       overUI = e.target === host;
+      if (e.clientY !== lastY) { prevY = lastY; }
       lastY = e.clientY;
       if (s.displayMode === 'hover') {
         if (lastY <= s.hoverZone || overUI) {
@@ -80,8 +86,11 @@
       if (e.relatedTarget) return;
       // The pointer left the page (into browser UI or another window).
       overUI = false;
-      // A fast upward exit can report a last position a few pixels inside the page.
-      outTop = e.clientY <= 8;
+      // A fast upward exit can report a last position well inside the page, so also look at the
+      // direction of travel: near the top, or in the upper part of the page while moving up.
+      exitX = e.clientX; exitY = e.clientY;
+      const movingUp = (e.movementY || 0) < 0 || (prevY !== Infinity && lastY < prevY);
+      outTop = exitY <= 40 || (movingUp && exitY < Math.max(120, innerHeight * 0.3));
       if (s.displayMode === 'addressbar' && outTop) {
         if (!s.abRequireBlur) { cancelHide(); abShown = true; apply(); }
       } else if (s.displayMode === 'hover') {
