@@ -4,8 +4,6 @@
   'use strict';
   const FB = g.FavBro;
 
-  FB.isScriptUrl = (url) => /^\s*javascript:/i.test(url || '');
-
   FB.openUrl = async function (url, where, tab) {
     if (!url || FB.isScriptUrl(url)) return;
     if (where === 'window') return chrome.windows.create({ url });

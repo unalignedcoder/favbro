@@ -94,6 +94,7 @@ importScripts(
         case MSG.SEP_ADD: return void (await FB.sepAdd(msg.folderId, msg.afterId));
         case MSG.SEP_DELETE: return void (await FB.sepDelete(String(msg.id)));
         case 'fb:validate': return void FB.scheduleValidate(0);
+        case 'fb:openOptions': return void chrome.runtime.openOptionsPage();
         default: return undefined;
       }
     };

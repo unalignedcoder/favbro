@@ -14,6 +14,8 @@
     REPLACE_EVENT: 'favbro:replace',     // DOM event: a newer instance asks older ones to leave
   };
 
+  FB.isScriptUrl = (url) => /^\s*javascript:/i.test(url || '');
+
   /** True when the extension context of this (content) script is still alive. */
   FB.contextAlive = function () {
     try { return !!(chrome.runtime && chrome.runtime.id); } catch (e) { return false; }
@@ -21,6 +23,6 @@
 
   FB.isInvalidatedError = function (e) {
     const m = String((e && e.message) || e || '');
-    return /Extension context invalidated|context invalidated|Receiving end does not exist/i.test(m);
+    return /context invalidated/i.test(m);
   };
 })(globalThis);
