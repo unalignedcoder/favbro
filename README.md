@@ -80,6 +80,14 @@ tests/run.mjs    logic tests with a mocked chrome API
 tools/           icon generator (PowerShell)
 ```
 
+### Translations
+
+All user-facing text is in `_locales/en/messages.json` (each entry has a description for translators).
+To add a language, copy the `en` folder to e.g. `_locales/de/` and translate the `message` values;
+the browser picks the user's language and falls back to English. `$1`, `$2` are placeholders filled in by
+the code; entries ending in `_one` / `_other` are the singular / plural forms. After editing a messages
+file, reload FavBro on the extensions page (the browser reads translations only when the extension loads).
+
 Run the logic tests (Node 18+), in PowerShell:
 
 ```powershell

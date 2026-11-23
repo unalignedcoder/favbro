@@ -101,12 +101,12 @@
 
   /** Parses and checks a backup file. Throws with a readable message. */
   async function readFile(file) {
-    if (file.size > 5 * 1024 * 1024) throw new Error('This file is too large to be a FavBro backup.');
+    if (file.size > 5 * 1024 * 1024) throw new Error(FB.t('errTooLarge'));
     let data;
-    try { data = JSON.parse(await file.text()); } catch (e) { throw new Error('This file is not valid JSON.'); }
-    if (!data || data.format !== FORMAT) throw new Error('This is not a FavBro backup file.');
+    try { data = JSON.parse(await file.text()); } catch (e) { throw new Error(FB.t('errNotJson')); }
+    if (!data || data.format !== FORMAT) throw new Error(FB.t('errNotBackup'));
     if (typeof data.version !== 'number' || data.version > VERSION) {
-      throw new Error(`This backup was made by a newer FavBro (format ${data.version}). Please update FavBro.`);
+      throw new Error(FB.t('errNewerFormat', data.version));
     }
     return data;
   }
@@ -152,7 +152,7 @@
         items.push({ folderId, afterId: a.id });
       }
       const r = await chrome.runtime.sendMessage({ type: 'fb:sepImport', items, mode });
-      if (!r || !r.ok) throw new Error((r && r.error) || 'Could not save separators.');
+      if (!r || !r.ok) throw new Error((r && r.error) || FB.t('errSaveSeps'));
       result.placed = items.length;
     }
     return result;

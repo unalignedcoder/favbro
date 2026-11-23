@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>New tab</title>
+  <title data-i18n="ntTitle">New tab</title>
   <link rel="icon" href="../../icons/icon32.png">
   <link rel="stylesheet" href="newtab.css">
 </head>
@@ -12,14 +12,15 @@
   <div id="bar-host"></div>
   <main>
     <form id="search" role="search" autocomplete="off">
-      <input id="q" type="search" name="q" autofocus spellcheck="false" aria-label="Search">
-      <button type="submit" aria-label="Search">
+      <input id="q" type="search" name="q" autofocus spellcheck="false" data-i18n-aria="ntSearch">
+      <button type="submit" data-i18n-aria="ntSearch">
         <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       </button>
     </form>
   </main>
 
   <script src="../shared/defaults.js"></script>
+  <script src="../shared/i18n.js"></script>
   <script src="../shared/msg.js"></script>
   <script src="../shared/icons.js"></script>
   <script src="../shared/vivaldi.js"></script>

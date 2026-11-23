@@ -27,7 +27,7 @@
       ic.className = 'ico';
       ic.appendChild(FB.icons.make('folder-yellow'));
       const lb = document.createElement('span');
-      lb.textContent = n.title || '(untitled folder)';
+      lb.textContent = n.title || FB.t('untitledFolder');
       const count = document.createElement('span');
       count.className = 'count';
       const links = (n.children || []).filter((c) => c.url !== undefined).length;

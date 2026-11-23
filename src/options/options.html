@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FavBro options</title>
+  <title data-i18n="optTitle">FavBro options</title>
   <link rel="icon" href="../../icons/icon32.png">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
+  <!-- All visible text comes from _locales/<lang>/messages.json via data-i18n* attributes. -->
   <div id="preview-wrap">
-    <div class="preview-label">Preview <span class="hint">— every change on this page is saved and applied to all open tabs at once; there is nothing to apply.
-      Right-click items to add separators; clicks here open in background tabs.</span></div>
+    <div class="preview-label"><span data-i18n="optPreview"></span> <span class="hint" data-i18n="optPreviewHint"></span></div>
     <div id="preview-host"></div>
   </div>
 
   <main>
     <header>
       <img src="../../icons/icon48.png" alt="" width="32" height="32">
-      <h1>FavBro</h1>
+      <h1 data-i18n="extName"></h1>
       <span class="hint" id="browser-name"></span>
     </header>
 
@@ -25,60 +25,53 @@
 
     <!-- ===================== Source folder ===================== -->
     <section id="sec-folder">
-      <h2>Source folder</h2>
-      <p class="hint">The bar shows the contents of this folder. FavBro only reads your bookmarks; it never changes them.</p>
-      <div id="picker" class="picker" role="tree" aria-label="Bookmark folders"></div>
+      <h2 data-i18n="optFolderTitle"></h2>
+      <p class="hint" data-i18n="optFolderHint" id="folder-hint"></p>
+      <div id="picker" class="picker" role="tree" data-i18n-aria="optFolderTree"></div>
     </section>
 
     <!-- ===================== Display ===================== -->
     <section id="sec-display">
-      <h2>Display</h2>
+      <h2 data-i18n="optDisplayTitle"></h2>
 
-      <h3>When the bar is shown</h3>
+      <h3 data-i18n="optLayoutTitle"></h3>
       <div class="radios">
-        <label><input type="radio" name="layout" value="overlay"> Overlay — the bar floats over the page</label>
-        <label><input type="radio" name="layout" value="push"> Make room for the bar (push the page down)</label>
+        <label><input type="radio" name="layout" value="overlay"> <span data-i18n="optLayoutOverlay"></span></label>
+        <label><input type="radio" name="layout" value="push"> <span data-i18n="optLayoutPush"></span></label>
       </div>
-      <p class="hint">Pushing can disturb sites with fixed headers, which may end up under the bar. With the modes that show
-        and hide the bar, the page also moves down each time the bar appears and back up when it hides.</p>
+      <p class="hint" data-i18n="optLayoutHint"></p>
 
-      <h3>When to show it</h3>
+      <h3 data-i18n="optModeTitle"></h3>
       <div class="choices">
         <div class="choice">
-          <label class="choice-head"><input type="radio" name="displayMode" value="always"> Always visible</label>
+          <label class="choice-head"><input type="radio" name="displayMode" value="always"> <span data-i18n="optModeAlways"></span></label>
         </div>
 
         <div class="choice">
-          <label class="choice-head"><input type="radio" name="displayMode" value="hover"> Show on hover at the top edge</label>
+          <label class="choice-head"><input type="radio" name="displayMode" value="hover"> <span data-i18n="optModeHover"></span></label>
           <div class="sub" data-mode="hover">
-            <p class="hint">The bar appears when the mouse reaches the top edge of the page (a thin trigger zone),
-              or leaves the page through the top. It hides when the mouse moves away from it.</p>
-            <label class="slider">Trigger zone height <input type="range" data-key="hoverZone" min="1" max="60"> <output></output> px</label>
-            <label class="slider">Show delay <input type="range" data-key="hoverShowDelay" min="0" max="1500" step="50"> <output></output> ms</label>
-            <label class="slider">Hide delay <input type="range" data-key="hoverHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
+            <p class="hint" data-i18n="optModeHoverHint"></p>
+            <label class="slider"><span data-i18n="optHoverZone"></span> <input type="range" data-key="hoverZone" min="1" max="60"> <output></output> px</label>
+            <label class="slider"><span data-i18n="optShowDelay"></span> <input type="range" data-key="hoverShowDelay" min="0" max="1500" step="50"> <output></output> ms</label>
+            <label class="slider"><span data-i18n="optHideDelay"></span> <input type="range" data-key="hoverHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
           </div>
         </div>
 
         <div class="choice">
-          <label class="choice-head"><input type="radio" name="displayMode" value="addressbar"> Show when clicking the address bar or another toolbar at the top</label>
+          <label class="choice-head"><input type="radio" name="displayMode" value="addressbar"> <span data-i18n="optModeToolbar"></span></label>
           <div class="sub" data-mode="addressbar">
-            <label class="slider">Hide delay <input type="range" data-key="abHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
-            <p class="hint">The bar appears when you click in the address bar, the tab strip or a toolbar button. It hides again when the
-              mouse comes back into the page (and leaves the bar) or when you click back into the page.
-              A heuristic: extensions can't see the address bar itself, only that the page lost focus while the mouse was above it.
-              Keyboard shortcuts such as Ctrl+L, Alt+D and F6 can't be detected — use the hotkey for those.</p>
+            <label class="slider"><span data-i18n="optHideDelay"></span> <input type="range" data-key="abHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
+            <p class="hint" data-i18n="optModeToolbarHint"></p>
           </div>
         </div>
 
         <div class="choice">
-          <label class="choice-head"><input type="radio" name="displayMode" value="hotkey"> Hotkey only</label>
+          <label class="choice-head"><input type="radio" name="displayMode" value="hotkey"> <span data-i18n="optModeHotkey"></span></label>
           <div class="sub" data-mode="hotkey" data-always-enabled>
-            <p>"Toggle FavBro bar": <kbd id="hotkey">not set</kbd>
-              <button type="button" id="open-shortcuts">Choose hotkey…</button></p>
+            <p><span data-i18n="optHotkeyCurrent"></span> <kbd id="hotkey"></kbd>
+              <button type="button" id="open-shortcuts" data-i18n="optHotkeyChoose"></button></p>
             <p class="hint" id="shortcuts-note"></p>
-            <p class="hint">The hotkey also works in the other modes: in "Always visible" it hides/shows the bar, otherwise it shows
-              the bar until pressed again (or Esc). The bar then has keyboard focus: ←/→ move, ↓ or Enter opens a folder, Esc leaves.
-              Avoid Ctrl+Shift+B — that toggles the native bar.</p>
+            <p class="hint" data-i18n="optHotkeyHint"></p>
           </div>
         </div>
       </div>
@@ -86,12 +79,11 @@
 
     <!-- ===================== New tab page ===================== -->
     <section id="sec-newtab">
-      <h2>New tab page</h2>
-      <p class="hint">FavBro's new tab page shows the bar (always visible) and a search box, in your system's light or dark theme.
-        Searching only sends your text to the engine below, like a normal visit to that site; FavBro itself sends nothing.</p>
-      <h3>Search with</h3>
+      <h2 data-i18n="optNewtabTitle"></h2>
+      <p class="hint" data-i18n="optNewtabHint"></p>
+      <h3 data-i18n="optSearchWith"></h3>
       <div class="radios inline" id="engines">
-        <label><input type="radio" name="searchEngine" value="default"> Browser default</label>
+        <label><input type="radio" name="searchEngine" value="default"> <span data-i18n="engineDefault"></span></label>
         <label><input type="radio" name="searchEngine" value="google"> Google</label>
         <label><input type="radio" name="searchEngine" value="bing"> Bing</label>
         <label><input type="radio" name="searchEngine" value="qwant"> Qwant</label>
@@ -100,117 +92,110 @@
         <label><input type="radio" name="searchEngine" value="chatgpt"> ChatGPT</label>
         <label><input type="radio" name="searchEngine" value="grok"> Grok</label>
       </div>
-      <p class="hint">"Browser default" uses the search engine set in your browser's settings. Claude, ChatGPT and Grok open with
-        your text filled in; some may still need Enter. An extension's new tab page can't be switched off from its options:
-        to get the browser's own page back, disable FavBro.</p>
+      <p class="hint" data-i18n="optSearchHint"></p>
     </section>
 
     <!-- ===================== Folders & menus ===================== -->
     <section id="sec-menus">
-      <h2>Folders &amp; menus</h2>
-      <fieldset class="radios" data-key="folderOpen">
-        <label><input type="radio" name="folderOpen" value="click"> Open folders on click</label>
-        <label><input type="radio" name="folderOpen" value="hover"> Open folders on hover</label>
-      </fieldset>
-      <label class="slider">Hover delay (also used for submenus) <input type="range" data-key="folderHoverDelay" min="0" max="1000" step="25"> <output></output> ms</label>
-      <label class="slider">Ask before "open all" above <input type="range" data-key="openAllConfirm" min="0" max="50"> <output></output> bookmarks</label>
-      <p class="hint">Left click: current tab · middle click or Ctrl+click: background tab · Shift+click: new window ·
-        middle click (or Ctrl+click) on a folder: open all its bookmarks.</p>
+      <h2 data-i18n="optMenusTitle"></h2>
+      <div class="radios">
+        <label><input type="radio" name="folderOpen" value="click"> <span data-i18n="optOpenClick"></span></label>
+        <label><input type="radio" name="folderOpen" value="hover"> <span data-i18n="optOpenHover"></span></label>
+      </div>
+      <label class="slider"><span data-i18n="optHoverDelay"></span> <input type="range" data-key="folderHoverDelay" min="0" max="1000" step="25"> <output></output> ms</label>
+      <label class="slider"><span data-i18n="optOpenAllConfirm"></span> <input type="range" data-key="openAllConfirm" min="0" max="50"> <output></output> <span data-i18n="unitBookmarks"></span></label>
+      <p class="hint" data-i18n="optClicksHint"></p>
     </section>
 
     <!-- ===================== Appearance ===================== -->
     <section id="sec-appearance">
-      <h2>Appearance</h2>
+      <h2 data-i18n="optAppearanceTitle"></h2>
 
-      <h3>Density</h3>
-      <fieldset class="radios inline" data-key="densityPreset">
-        <label><input type="radio" name="densityPreset" value="compact"> Compact</label>
-        <label><input type="radio" name="densityPreset" value="normal"> Normal</label>
-        <label><input type="radio" name="densityPreset" value="comfortable"> Comfortable</label>
-        <label><input type="radio" name="densityPreset" value="custom"> Custom</label>
-      </fieldset>
-      <label class="slider">Spacing <input type="range" data-key="spacing" min="0" max="24"> <output></output> px</label>
-      <label class="slider">Bar height <input type="range" data-key="barHeight" min="18" max="64"> <output></output> px</label>
-      <label class="slider">Menu item height <input type="range" data-key="menuItemHeight" min="16" max="56"> <output></output> px</label>
-      <label class="slider">Font size <input type="range" data-key="fontSize" min="9" max="24"> <output></output> px</label>
-      <label class="slider">Maximum label width <input type="range" data-key="maxLabelWidth" min="24" max="600" step="4"> <output></output> px</label>
+      <h3 data-i18n="optDensity"></h3>
+      <div class="radios inline">
+        <label><input type="radio" name="densityPreset" value="compact"> <span data-i18n="densityCompact"></span></label>
+        <label><input type="radio" name="densityPreset" value="normal"> <span data-i18n="densityNormal"></span></label>
+        <label><input type="radio" name="densityPreset" value="comfortable"> <span data-i18n="densityComfortable"></span></label>
+        <label><input type="radio" name="densityPreset" value="custom"> <span data-i18n="densityCustom"></span></label>
+      </div>
+      <label class="slider"><span data-i18n="optSpacing"></span> <input type="range" data-key="spacing" min="0" max="24"> <output></output> px</label>
+      <label class="slider"><span data-i18n="optBarHeight"></span> <input type="range" data-key="barHeight" min="18" max="64"> <output></output> px</label>
+      <label class="slider"><span data-i18n="optMenuItemHeight"></span> <input type="range" data-key="menuItemHeight" min="16" max="56"> <output></output> px</label>
+      <label class="slider"><span data-i18n="optFontSize"></span> <input type="range" data-key="fontSize" min="9" max="24"> <output></output> px</label>
+      <label class="slider"><span data-i18n="optMaxLabelWidth"></span> <input type="range" data-key="maxLabelWidth" min="24" max="600" step="4"> <output></output> px</label>
 
-      <h3>Show</h3>
-      <fieldset class="radios inline" data-key="show">
-        <label><input type="radio" name="show" value="both"> Icon + label</label>
-        <label><input type="radio" name="show" value="icon"> Icon only</label>
-        <label><input type="radio" name="show" value="label"> Label only</label>
-      </fieldset>
-      <fieldset class="radios inline">
-        <label><input type="radio" name="align" value="left"> Items on the left</label>
-        <label><input type="radio" name="align" value="center"> Items centered</label>
-      </fieldset>
-
-      <h3>Folder icon</h3>
-      <fieldset class="radios icons" data-key="folderIcon" id="folder-icons">
-        <label><input type="radio" name="folderIcon" value="yellow"> <span class="ico" data-icon="folder-yellow"></span> Yellow</label>
-        <label><input type="radio" name="folderIcon" value="flat"> <span class="ico" data-icon="folder-flat"></span> Flat colored</label>
-        <label><input type="radio" name="folderIcon" value="outline"> <span class="ico" data-icon="folder-outline"></span> Outline</label>
-        <label><input type="radio" name="folderIcon" value="classic"> <span class="ico" data-icon="folder-classic"></span> Classic</label>
-        <label><input type="radio" name="folderIcon" value="custom"> <span class="ico" id="custom-ico"></span> Custom</label>
-      </fieldset>
-      <label class="inline-ctl" id="flat-color-row">Flat color <input type="color" data-key="flatColor"></label>
-      <div class="inline-ctl">
-        <button type="button" id="upload-icon">Upload custom icon…</button>
-        <button type="button" id="remove-icon">Remove</button>
-        <input type="file" id="icon-file" accept=".svg,.png,image/svg+xml,image/png" hidden>
-        <span class="hint">SVG or PNG, up to 256 KB. Stored in this browser only.</span>
+      <h3 data-i18n="optShow"></h3>
+      <div class="radios inline">
+        <label><input type="radio" name="show" value="both"> <span data-i18n="showBoth"></span></label>
+        <label><input type="radio" name="show" value="icon"> <span data-i18n="showIcon"></span></label>
+        <label><input type="radio" name="show" value="label"> <span data-i18n="showLabel"></span></label>
+      </div>
+      <div class="radios inline">
+        <label><input type="radio" name="align" value="left"> <span data-i18n="alignLeft"></span></label>
+        <label><input type="radio" name="align" value="center"> <span data-i18n="alignCenter"></span></label>
       </div>
 
-      <h3>Theme</h3>
-      <fieldset class="radios inline" data-key="theme">
-        <label><input type="radio" name="theme" value="system"> Follow system</label>
-        <label><input type="radio" name="theme" value="light"> Light</label>
-        <label><input type="radio" name="theme" value="dark"> Dark</label>
-      </fieldset>
-      <label class="slider">Bar background opacity <input type="range" data-key="bgOpacity" min="20" max="100"> <output></output> %</label>
-      <label class="check"><input type="checkbox" data-key="shadow"> Subtle shadow under the bar</label>
+      <h3 data-i18n="optFolderIcon"></h3>
+      <div class="radios icons" id="folder-icons">
+        <label><input type="radio" name="folderIcon" value="yellow"> <span class="ico" data-icon="folder-yellow"></span> <span data-i18n="iconYellow"></span></label>
+        <label><input type="radio" name="folderIcon" value="flat"> <span class="ico" data-icon="folder-flat"></span> <span data-i18n="iconFlat"></span></label>
+        <label><input type="radio" name="folderIcon" value="outline"> <span class="ico" data-icon="folder-outline"></span> <span data-i18n="iconOutline"></span></label>
+        <label><input type="radio" name="folderIcon" value="classic"> <span class="ico" data-icon="folder-classic"></span> <span data-i18n="iconClassic"></span></label>
+        <label><input type="radio" name="folderIcon" value="custom"> <span class="ico" id="custom-ico"></span> <span data-i18n="iconCustom"></span></label>
+      </div>
+      <label class="inline-ctl" id="flat-color-row"><span data-i18n="optFlatColor"></span> <input type="color" data-key="flatColor"></label>
+      <div class="inline-ctl">
+        <button type="button" id="upload-icon" data-i18n="optUploadIcon"></button>
+        <button type="button" id="remove-icon" data-i18n="optRemoveIcon"></button>
+        <input type="file" id="icon-file" accept=".svg,.png,image/svg+xml,image/png" hidden>
+        <span class="hint" data-i18n="optIconHint"></span>
+      </div>
+
+      <h3 data-i18n="optTheme"></h3>
+      <div class="radios inline">
+        <label><input type="radio" name="theme" value="system"> <span data-i18n="themeSystem"></span></label>
+        <label><input type="radio" name="theme" value="light"> <span data-i18n="themeLight"></span></label>
+        <label><input type="radio" name="theme" value="dark"> <span data-i18n="themeDark"></span></label>
+      </div>
+      <label class="slider"><span data-i18n="optOpacity"></span> <input type="range" data-key="bgOpacity" min="20" max="100"> <output></output> %</label>
+      <label class="check"><input type="checkbox" data-key="shadow"> <span data-i18n="optShadow"></span></label>
     </section>
 
     <!-- ===================== Separators & backup ===================== -->
     <section id="sec-backup">
-      <h2>Separators &amp; backup</h2>
-      <p class="hint">Right-click any item on the bar or in a menu to insert or delete a separator. Separators are stored only
-        by FavBro, in this browser profile, as bookmark IDs; they don't sync between devices.
-        Use export / import to move them to another browser, profile or computer.</p>
+      <h2 data-i18n="optBackupTitle"></h2>
+      <p class="hint" data-i18n="optBackupHint"></p>
       <p><span id="sep-count"></span></p>
       <p>
-        <button type="button" id="btn-export">Export…</button>
-        <button type="button" id="btn-import">Import…</button>
+        <button type="button" id="btn-export" data-i18n="optExport"></button>
+        <button type="button" id="btn-import" data-i18n="optImport"></button>
         <input type="file" id="import-file" accept=".json,application/json" hidden>
       </p>
     </section>
 
     <!-- ===================== Limitations ===================== -->
     <section id="sec-limits">
-      <h2>Known limitations</h2>
+      <h2 data-i18n="optLimitsTitle"></h2>
       <ul>
-        <li>No bar on browser pages (<code>edge://</code>, <code>chrome://</code>, <code>vivaldi://</code>), the extension stores, or the built-in PDF viewer — extensions can't run there.</li>
-        <li>On the new tab page the browser keeps the cursor in the address bar, so the search box isn't focused automatically.</li>
-        <li>Separators don't sync automatically between devices: use export / import.</li>
-        <li>Bookmark changes made while FavBro is disabled can't be tracked, so separators next to items changed in the meantime may be dropped.</li>
-        <li>"Show when heading for the address bar" is a heuristic; keyboard focus of the address bar can't be detected.</li>
-        <li>Push mode can disturb sites with fixed headers.</li>
-        <li><code>javascript:</code> bookmarklets can't be run by an extension; they are shown greyed out.</li>
-        <li>The bar follows the page zoom level.</li>
+        <li data-i18n="limitPages"></li>
+        <li data-i18n="limitNewtabFocus"></li>
+        <li data-i18n="limitSync"></li>
+        <li data-i18n="limitDisabled"></li>
+        <li data-i18n="limitToolbar"></li>
+        <li data-i18n="limitPush"></li>
+        <li data-i18n="limitBookmarklets"></li>
+        <li data-i18n="limitZoom"></li>
       </ul>
     </section>
 
     <details id="diag">
-      <summary>Diagnostics</summary>
-      <p class="hint">Checks whether FavBro is running in each open tab. Tabs opened before FavBro was installed or reloaded
-        may need it injected (or a page reload).</p>
-      <p><button type="button" id="check-tabs">Check open tabs</button>
-        <button type="button" id="inject-tabs">Start FavBro in all web tabs</button></p>
+      <summary data-i18n="diagTitle"></summary>
+      <p class="hint" data-i18n="diagTabsHint"></p>
+      <p><button type="button" id="check-tabs" data-i18n="diagCheck"></button>
+        <button type="button" id="inject-tabs" data-i18n="diagInject"></button></p>
       <pre id="tab-report"></pre>
-      <p class="hint">Shows the raw bookmarks tree exactly as this browser exposes it to extensions (useful to check how Vivaldi's
-        native separators appear). Nothing leaves this page.</p>
-      <button type="button" id="dump-tree">Dump bookmarks tree</button>
+      <p class="hint" data-i18n="diagTreeHint"></p>
+      <button type="button" id="dump-tree" data-i18n="diagDump"></button>
       <textarea id="dump" readonly spellcheck="false"></textarea>
     </details>
   </main>
@@ -218,31 +203,31 @@
   <!-- Export dialog -->
   <dialog id="dlg-export">
     <form method="dialog">
-      <h3>Export</h3>
-      <label class="check"><input type="checkbox" id="ex-settings" checked> Settings</label>
-      <label class="check"><input type="checkbox" id="ex-seps" checked> Separators</label>
-      <p class="hint">Separators are written as one-way SHA-256 hashes of each anchor's address, title and folder path,
-        computed now, so they can be rebuilt on another device. No addresses or titles are written to the file.</p>
-      <div class="btns"><button value="cancel">Cancel</button> <button value="ok" class="primary">Export</button></div>
+      <h3 data-i18n="dlgExportTitle"></h3>
+      <label class="check"><input type="checkbox" id="ex-settings" checked> <span data-i18n="dlgSettings"></span></label>
+      <label class="check"><input type="checkbox" id="ex-seps" checked> <span data-i18n="dlgSeparators"></span></label>
+      <p class="hint" data-i18n="dlgExportHint"></p>
+      <div class="btns"><button value="cancel" data-i18n="btnCancel"></button> <button value="ok" class="primary" data-i18n="dlgExportTitle"></button></div>
     </form>
   </dialog>
 
   <!-- Import dialog -->
   <dialog id="dlg-import">
     <form method="dialog">
-      <h3>Import</h3>
+      <h3 data-i18n="dlgImportTitle"></h3>
       <p id="im-file" class="hint"></p>
-      <label class="check"><input type="checkbox" id="im-settings" checked> Settings</label>
-      <label class="check"><input type="checkbox" id="im-seps" checked> Rebuild separators</label>
-      <fieldset class="radios" id="im-mode">
-        <label><input type="radio" name="im-mode" value="merge" checked> Merge with existing separators</label>
-        <label><input type="radio" name="im-mode" value="replace"> Replace existing separators</label>
-      </fieldset>
-      <div class="btns"><button value="cancel">Cancel</button> <button value="ok" class="primary">Import</button></div>
+      <label class="check"><input type="checkbox" id="im-settings" checked> <span data-i18n="dlgSettings"></span></label>
+      <label class="check"><input type="checkbox" id="im-seps" checked> <span data-i18n="dlgRebuildSeps"></span></label>
+      <div class="radios" id="im-mode">
+        <label><input type="radio" name="im-mode" value="merge" checked> <span data-i18n="dlgMerge"></span></label>
+        <label><input type="radio" name="im-mode" value="replace"> <span data-i18n="dlgReplace"></span></label>
+      </div>
+      <div class="btns"><button value="cancel" data-i18n="btnCancel"></button> <button value="ok" class="primary" data-i18n="dlgImportTitle"></button></div>
     </form>
   </dialog>
 
   <script src="../shared/defaults.js"></script>
+  <script src="../shared/i18n.js"></script>
   <script src="../shared/msg.js"></script>
   <script src="../shared/icons.js"></script>
   <script src="../shared/vivaldi.js"></script>

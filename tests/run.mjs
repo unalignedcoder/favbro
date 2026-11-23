@@ -69,6 +69,7 @@ function makeChrome(treeSpec, { idBase = 100, barTitle = 'Favorites bar' } = {})
       sync: { get: async () => ({}), set: async () => {} },
     },
     runtime: { id: 'test', sendMessage: async () => ({ ok: true }) },
+    i18n: { getMessage: (k) => k },
   };
   return { chrome, ops, store };
 }
@@ -80,13 +81,13 @@ function load(chrome, files, extra = {}) {
   return ctx.FavBro;
 }
 
-const SW_FILES = ['src/shared/defaults.js', 'src/shared/msg.js', 'src/shared/vivaldi.js', 'src/shared/tree.js', 'src/background/separators.js'];
+const SW_FILES = ['src/shared/defaults.js', 'src/shared/i18n.js', 'src/shared/msg.js', 'src/shared/vivaldi.js', 'src/shared/tree.js', 'src/background/separators.js'];
 const SEPS = async (store) => (store.separators || []).map((s) => `${s.folderId}:${s.afterId}`).sort();
 
 let passed = 0, failed = 0;
 async function test(name, fn) {
   try { await fn(); passed++; console.log('  ok   ' + name); }
-  catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + (e.stack || e).toString().split('\n').slice(0, 3).join('\n       ')); }
+  catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + (e.message || e).toString().split('\n').slice(0, 8).join('\n       ')); }
 }
 
 const ABCD = [{ id: 'a', title: 'A', url: 'https://a/' }, { id: 'b', title: 'B', url: 'https://b/' },
@@ -280,5 +281,40 @@ await test('import reports separators whose anchors are missing', async () => {
   assert.equal(res.notFound, 1);
 });
 
+console.log('translations');
+
+await test('every message key used in the code exists in _locales/en/messages.json (and none is unused)', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const messages = JSON.parse(readFileSync(join(ROOT, '_locales/en/messages.json'), 'utf8'));
+  for (const [k, v] of Object.entries(messages)) {
+    assert.ok(/^[A-Za-z0-9_]+$/.test(k), 'bad key name ' + k);
+    assert.equal(typeof v.message, 'string', 'no message for ' + k);
+  }
+  const files = [];
+  (function walk(dir) {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(js|html)$/.test(f)) files.push(p);
+    }
+  })(join(ROOT, 'src'));
+  files.push(join(ROOT, 'manifest.json'));
+  const used = new Set();
+  const patterns = [
+    [/\bt\('([A-Za-z0-9_]+)'/g, (k) => [k]],                       // FB.t('k') / t('k')
+    [/\btn\('([A-Za-z0-9_]+)'/g, (k) => [k + '_one', k + '_other']], // plural pair
+    [/data-i18n(?:-title|-placeholder|-aria)?="([A-Za-z0-9_]+)"/g, (k) => [k]],
+    [/__MSG_([A-Za-z0-9_]+)__/g, (k) => [k]],
+    [/(?:bar|note): '([A-Za-z0-9_]+)'/g, (k) => [k]],               // keys stored in BROWSER_INFO
+  ];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8');
+    for (const [re, keys] of patterns) for (const m of src.matchAll(re)) keys(m[1]).forEach((k) => used.add(k));
+  }
+  const missing = [...used].filter((k) => !(k in messages));
+  assert.equal(missing.join(', '), '', 'keys used but not defined');
+  const unused = Object.keys(messages).filter((k) => !used.has(k));
+  assert.equal(unused.join(', '), '', 'keys defined but never used');
+});
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

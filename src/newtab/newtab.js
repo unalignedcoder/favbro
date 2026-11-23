@@ -4,6 +4,7 @@
   const FB = globalThis.FavBro;
   const L = FB.LOCAL;
   const $ = (s) => document.querySelector(s);
+  FB.i18n.apply(document);
 
   let settings = await FB.getSettings();
 
@@ -15,7 +16,7 @@
 
   function showEngine() {
     const e = engineOf(settings);
-    $('#q').placeholder = e.id === 'default' ? 'Search the web' : `Search with ${e.name}`;
+    $('#q').placeholder = e.id === 'default' ? FB.t('ntSearchWeb') : FB.t('ntSearchWith', e.name);
   }
 
   $('#search').addEventListener('submit', (ev) => {

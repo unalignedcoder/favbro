@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "FavBro",
-  "short_name": "FavBro",
-  "version": "0.2.0",
-  "description": "A customizable favorites bar with separators, drawn on every page from a bookmarks folder you choose.",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extName__",
+  "version": "0.3.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon16.png",
@@ -12,7 +13,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "FavBro options",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
@@ -33,6 +34,7 @@
       "all_frames": false,
       "js": [
         "src/shared/defaults.js",
+        "src/shared/i18n.js",
         "src/shared/msg.js",
         "src/shared/icons.js",
         "src/ui/styles.js",
@@ -52,7 +54,7 @@
   ],
   "commands": {
     "toggle-bar": {
-      "description": "Toggle FavBro bar"
+      "description": "__MSG_cmdToggle__"
     }
   },
   "options_ui": {

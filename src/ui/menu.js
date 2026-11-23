@@ -271,8 +271,8 @@
       box.setAttribute('role', 'alertdialog');
       const p = UI.el('p'); p.textContent = text;
       const btns = UI.el('div', 'btns');
-      const cancel = UI.el('button'); cancel.type = 'button'; cancel.textContent = 'Cancel';
-      const ok = UI.el('button', 'primary'); ok.type = 'button'; ok.textContent = okLabel || 'OK';
+      const cancel = UI.el('button'); cancel.type = 'button'; cancel.textContent = FB.t('btnCancel');
+      const ok = UI.el('button', 'primary'); ok.type = 'button'; ok.textContent = okLabel || FB.t('btnOk');
       btns.append(cancel, ok);
       box.append(p, btns);
       layer.appendChild(box);

@@ -11,7 +11,7 @@
   function hostOf(url) {
     try { return new URL(url).hostname || url; } catch (e) { return url || ''; }
   }
-  UI.label = (n) => (n.title && n.title.trim()) || (n.url ? hostOf(n.url) : '(untitled)');
+  UI.label = (n) => (n.title && n.title.trim()) || (n.url ? hostOf(n.url) : FB.t('untitled'));
 
   /** Decodes {png: base64} into an ImageBitmap without any URL load (immune to page CSP). */
   UI.decodeCustomIcon = async function (ci) {
@@ -45,11 +45,11 @@
     const wrap = el('div', 'wrap');
     const bar = el('div', 'bar hidden'); // shown by the display logic once settings are known
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', 'FavBro');
+    bar.setAttribute('aria-label', FB.t('barLabel'));
     const items = el('div', 'items');
     const more = el('div', 'item more hide');
     more.tabIndex = -1;
-    more.title = 'More bookmarks';
+    more.title = FB.t('barMore');
     more.setAttribute('aria-haspopup', 'menu');
     const moreIc = el('span', 'ic');
     moreIc.appendChild(FB.icons.make('more'));
@@ -140,7 +140,7 @@
       }
       if (e.kind === 'empty') {
         const r = el('div', 'row empty');
-        r.textContent = '(empty)';
+        r.textContent = FB.t('menuEmpty');
         rowEntry.set(r, e);
         return r;
       }
@@ -162,7 +162,7 @@
       }
       if (e.disabled) {
         r.classList.add('disabled');
-        r.title = UI.label(n) + '\nBookmarklets (javascript: links) can\'t be run by an extension.';
+        r.title = UI.label(n) + '\n' + FB.t('bookmarkletDisabled');
       } else {
         r.title = folder ? UI.label(n) : (n.title ? n.title + '\n' : '') + n.url;
       }
@@ -195,7 +195,7 @@
       barEls = barEntries.map((e) => build(e, false));
       if (!barEls.length) {
         const ph = el('span', 'placeholder');
-        ph.textContent = S.tree ? 'This folder is empty' : '';
+        ph.textContent = S.tree ? FB.t('barEmptyFolder') : '';
         rowEntry.set(ph, { kind: 'empty', folderId: S.tree && S.tree.id });
         items.appendChild(ph);
       } else {
@@ -251,7 +251,7 @@
       if (!urls.length) return;
       if (urls.length > S.settings.openAllConfirm) {
         closeMenus();
-        const ok = await UI.confirm(layer, `Open ${urls.length} bookmarks from "${UI.label(folder)}" in new tabs?`, 'Open all');
+        const ok = await UI.confirm(layer, FB.t('openAllConfirm', urls.length, UI.label(folder)), FB.t('openAllButton'));
         if (!ok) return;
       }
       cfg.actions.openAll(folder.id);
@@ -440,17 +440,17 @@
       const e = t && t !== more ? rowEntry.get(t) : null;
       const list = [];
       if (e && e.kind === 'sep') {
-        list.push({ label: 'Delete separator', run: () => { pin(); cfg.actions.sepDelete(e.sep.id); } });
+        list.push({ label: FB.t('ctxDeleteSeparator'), run: () => { pin(); cfg.actions.sepDelete(e.sep.id); } });
       } else if (e && e.node && e.folderId) {
         const folder = S.folders.get(e.folderId);
         const prev = folder && e.index > 0 ? folder.children[e.index - 1].id : null;
-        list.push({ label: 'Insert separator before', run: () => { pin(); cfg.actions.sepAdd(e.folderId, prev); } });
-        list.push({ label: 'Insert separator after', run: () => { pin(); cfg.actions.sepAdd(e.folderId, e.node.id); } });
+        list.push({ label: FB.t('ctxInsertSepBefore'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, prev); } });
+        list.push({ label: FB.t('ctxInsertSepAfter'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, e.node.id); } });
       } else if (e && e.kind === 'empty' && e.folderId) {
-        list.push({ label: 'Insert separator', run: () => { pin(); cfg.actions.sepAdd(e.folderId, null); } });
+        list.push({ label: FB.t('ctxInsertSep'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, null); } });
       }
       if (list.length) list.push({ sep: true });
-      list.push({ label: 'FavBro settings…', run: () => cfg.actions.openOptions() });
+      list.push({ label: FB.t('ctxSettings'), run: () => cfg.actions.openOptions() });
       ctxm.open(ev.clientX, ev.clientY, list, root.activeElement && root.activeElement.classList.contains('menu') ? root.activeElement : null);
     });
 

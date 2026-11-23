@@ -15,7 +15,7 @@ importScripts(
 
   // Files injected into already-open tabs on install/update (same list as the manifest).
   const CONTENT_FILES = [
-    'src/shared/defaults.js', 'src/shared/msg.js', 'src/shared/icons.js',
+    'src/shared/defaults.js', 'src/shared/i18n.js', 'src/shared/msg.js', 'src/shared/icons.js',
     'src/ui/styles.js', 'src/ui/menu.js', 'src/ui/ctxmenu.js', 'src/ui/bar.js',
     'src/content/display.js', 'src/content/content.js',
   ];

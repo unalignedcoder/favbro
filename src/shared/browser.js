@@ -20,10 +20,10 @@
   };
 
   FB.BROWSER_INFO = {
-    edge: { name: 'Microsoft Edge', shortcuts: 'edge://extensions/shortcuts', bar: 'Favorites bar' },
-    chrome: { name: 'Google Chrome', shortcuts: 'chrome://extensions/shortcuts', bar: 'Bookmarks bar' },
-    vivaldi: { name: 'Vivaldi', shortcuts: 'vivaldi://extensions/shortcuts', bar: 'Bookmarks bar',
-      note: 'In Vivaldi you can also assign it under Settings › Keyboard › Extensions.' },
-    opera: { name: 'Opera', shortcuts: 'opera://extensions/shortcuts', bar: 'Bookmarks bar' },
+    // bar / note are message keys (_locales)
+    edge: { name: 'Microsoft Edge', shortcuts: 'edge://extensions/shortcuts', bar: 'barNameFavorites' },
+    chrome: { name: 'Google Chrome', shortcuts: 'chrome://extensions/shortcuts', bar: 'barNameBookmarks' },
+    vivaldi: { name: 'Vivaldi', shortcuts: 'vivaldi://extensions/shortcuts', bar: 'barNameBookmarks', note: 'optHotkeyVivaldi' },
+    opera: { name: 'Opera', shortcuts: 'opera://extensions/shortcuts', bar: 'barNameBookmarks' },
   };
 })(globalThis);

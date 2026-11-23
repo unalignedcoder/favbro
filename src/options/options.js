@@ -5,11 +5,14 @@
   const L = FB.LOCAL;
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
+  const t = FB.t, tn = FB.tn;
+  FB.i18n.apply(document);
 
   let settings = await FB.getSettings();
   const browser = await FB.detectBrowser();
   const binfo = FB.BROWSER_INFO[browser] || FB.BROWSER_INFO.chrome;
   $('#browser-name').textContent = binfo.name;
+  const barName = t(binfo.bar);
 
   // ---------------- live preview (same renderer as the real bar) ----------------
   const phost = $('#preview-host');
@@ -58,7 +61,7 @@
       settings = await FB.setSettings(partial);
     } catch (e) {
       // e.g. storage.sync write quota (about 120 writes per minute)
-      notice('Could not save the setting: ' + e.message, { kind: 'temp' });
+      notice(t('noticeSaveFailed', e.message), { kind: 'temp' });
       return;
     }
     syncControls();
@@ -154,9 +157,9 @@
     const file = ev.target.files[0];
     ev.target.value = '';
     if (!file) return;
-    if (file.size > 256 * 1024) return notice('The icon file is larger than 256 KB.', { kind: 'temp' });
+    if (file.size > 256 * 1024) return notice(t('noticeIconTooBig'), { kind: 'temp' });
     if (!/^image\/(png|svg\+xml)$/.test(file.type) && !/\.(png|svg)$/i.test(file.name)) {
-      return notice('Please choose an SVG or PNG file.', { kind: 'temp' });
+      return notice(t('noticeIconType'), { kind: 'temp' });
     }
     try {
       const png = await rasterize(file);
@@ -164,7 +167,7 @@
       await save('folderIcon', 'custom');
       showCustomIcon();
     } catch (e) {
-      notice('That image could not be read.', { kind: 'temp' });
+      notice(t('noticeIconUnreadable'), { kind: 'temp' });
     }
   });
   $('#remove-icon').addEventListener('click', async () => {
@@ -178,10 +181,10 @@
   async function showHotkey() {
     const cmds = await chrome.commands.getAll();
     const c = cmds.find((x) => x.name === 'toggle-bar');
-    $('#hotkey').textContent = (c && c.shortcut) || 'not set';
+    $('#hotkey').textContent = (c && c.shortcut) || t('optHotkeyNotSet');
   }
   $('#open-shortcuts').addEventListener('click', () => chrome.tabs.create({ url: binfo.shortcuts }));
-  $('#shortcuts-note').textContent = binfo.note || '';
+  $('#shortcuts-note').textContent = binfo.note ? t(binfo.note) : '';
   window.addEventListener('focus', showHotkey);
 
   // ---------------- notices ----------------
@@ -201,7 +204,7 @@
     }
     const x = document.createElement('button');
     x.type = 'button';
-    x.textContent = 'Dismiss';
+    x.textContent = t('btnDismiss');
     x.addEventListener('click', () => n.remove());
     if (kind === 'temp' || kind === 'info') btns.appendChild(x);
     n.append(p, btns);
@@ -213,24 +216,24 @@
   async function refreshNotices() {
     $$('#notices .notice[data-kind=state]').forEach((n) => n.remove());
     if (resolved.fallback) {
-      notice(`The folder you chose no longer exists, so FavBro is showing the ${binfo.bar} instead. Pick another folder below.`, {
+      notice(t('noticeFolderGone', barName), {
         kind: 'state',
-        actions: [{ label: `Use the ${binfo.bar}`, run: () => save('folderId', null) }],
+        actions: [{ label: t('noticeUseBar', barName), run: () => save('folderId', null) }],
       });
     }
     const r = await chrome.storage.local.get([L.dropped, L.separators]);
     const dropped = r[L.dropped] || 0;
     if (dropped > 0) {
-      notice(`${dropped} separator${dropped === 1 ? '' : 's'} could not be restored — import a backup to rebuild them.`, {
+      notice(tn('noticeDropped', dropped), {
         kind: 'state',
         actions: [
-          { label: 'Import…', run: () => $('#import-file').click() },
-          { label: 'Dismiss', run: () => chrome.storage.local.set({ [L.dropped]: 0 }) },
+          { label: t('optImport'), run: () => $('#import-file').click() },
+          { label: t('btnDismiss'), run: () => chrome.storage.local.set({ [L.dropped]: 0 }) },
         ],
       });
     }
     const count = (r[L.separators] || []).length;
-    $('#sep-count').textContent = count ? `${count} separator${count === 1 ? '' : 's'} stored.` : 'No separators yet.';
+    $('#sep-count').textContent = count ? tn('sepCount', count) : t('sepCountNone');
   }
 
   // ---------------- export / import ----------------
@@ -242,12 +245,12 @@
     if (!opts.settings && !opts.separators) return;
     try {
       const r = await FB.backup.exportFile(opts);
-      let msg = 'Backup exported.';
-      if (opts.separators) msg += ` ${r.separators} separator${r.separators === 1 ? '' : 's'} written.`;
-      if (r.skipped) msg += ` ${r.skipped} could not be resolved and were left out.`;
+      let msg = t('exportDone');
+      if (opts.separators) msg += ' ' + tn('exportSeps', r.separators);
+      if (r.skipped) msg += ' ' + t('exportSkipped', r.skipped);
       notice(msg, { kind: 'temp' });
     } catch (e) {
-      notice('Export failed: ' + e.message, { kind: 'info' });
+      notice(t('exportFailed', e.message), { kind: 'info' });
     }
   });
 
@@ -268,8 +271,8 @@
     const hasSep = Array.isArray(pending.separators);
     $('#im-settings').checked = hasS; $('#im-settings').disabled = !hasS;
     $('#im-seps').checked = hasSep; $('#im-seps').disabled = !hasSep;
-    const when = pending.exportedAt ? new Date(pending.exportedAt).toLocaleString() : 'unknown date';
-    $('#im-file').textContent = `${file.name} — exported ${when}` + (hasSep ? `, ${pending.separators.length} separators` : '');
+    const when = pending.exportedAt ? new Date(pending.exportedAt).toLocaleString() : t('importUnknownDate');
+    $('#im-file').textContent = t('importFileInfo', file.name, when) + (hasSep ? t('importFileSeps', pending.separators.length) : '');
     dlgIm.showModal();
   });
   dlgIm.addEventListener('close', async () => {
@@ -285,15 +288,15 @@
       const r = await FB.backup.importData(data, opts);
       const parts = [];
       if (r.settings) {
-        parts.push('Settings applied' + (r.folderFound === false ? ' (the source folder was not found here; keeping the current one).' : '.'));
+        parts.push(r.folderFound === false ? t('importSettingsNoFolder') : t('importSettingsApplied'));
       }
-      if (opts.separators) parts.push(`${r.placed} separator${r.placed === 1 ? '' : 's'} placed, ${r.notFound} not found.`);
-      notice(parts.join(' ') || 'Nothing imported.', { kind: 'info' });
+      if (opts.separators) parts.push(t('importSeps', r.placed, r.notFound));
+      notice(parts.join(' ') || t('importNothing'), { kind: 'info' });
       settings = await FB.getSettings();
       syncControls();
       await refreshAll(true);
     } catch (e) {
-      notice('Import failed: ' + e.message, { kind: 'info' });
+      notice(t('importFailed', e.message), { kind: 'info' });
     }
   });
 
@@ -307,32 +310,32 @@
 
   async function tabReport(inject) {
     const out = $('#tab-report');
-    out.textContent = inject ? 'Starting…' : 'Checking…';
+    out.textContent = inject ? t('diagStarting') : t('diagChecking');
     const r = await chrome.runtime.sendMessage({ type: FB.MSG.CHECK_TABS, inject }).catch((e) => ({ ok: false, error: e.message }));
-    if (!r || !r.ok) { out.textContent = 'The background worker did not answer: ' + ((r && r.error) || 'unknown error'); return; }
+    if (!r || !r.ok) { out.textContent = t('diagNoWorker', (r && r.error) || '?'); return; }
     const host = (u) => { try { const x = new URL(u); return x.protocol === 'file:' ? u : x.host; } catch (e) { return u; } };
-    const web = r.data.filter((t) => t.web);
-    const ok = web.filter((t) => t.running);
-    const lines = [`FavBro is running in ${ok.length} of ${web.length} web tab(s).`, ''];
-    for (const t of web) {
-      if (t.running) {
-        lines.push(`✔ ${host(t.url)} — ${t.visible ? 'bar visible' : 'bar hidden'} (${t.mode})` +
-          (t.treeLoaded ? '' : ', bookmarks not loaded') + (t.error ? ` — last error: ${t.error}` : ''));
+    const web = r.data.filter((x) => x.web);
+    const ok = web.filter((x) => x.running);
+    const lines = [t('diagSummary', ok.length, web.length), ''];
+    for (const x of web) {
+      if (x.running) {
+        lines.push(`✔ ${host(x.url)} — ${x.visible ? t('diagBarVisible') : t('diagBarHidden')} (${x.mode})` +
+          (x.treeLoaded ? '' : ', ' + t('diagNoTree')) + (x.error ? ' — ' + t('diagLastError', x.error) : ''));
       } else {
-        lines.push(`✘ ${host(t.url)} — not running${t.why && t.why !== 'timeout' ? ' (' + t.why + ')' : ''}`);
-        const p = t.probe;
-        if (t.probeError) lines.push(`    can't inspect this tab: ${t.probeError}`);
+        lines.push(`✘ ${host(x.url)} — ${t('diagNotRunning')}${x.why && x.why !== 'timeout' ? ' (' + x.why + ')' : ''}`);
+        const p = x.probe;
+        if (x.probeError) lines.push('    ' + t('diagCantInspect', x.probeError));
         else if (p) {
-          if (!p.status) lines.push(`    FavBro's content script never started here (shared scripts loaded: ${p.namespace ? 'yes' : 'no'}, page: ${p.readyState})`);
+          if (!p.status) lines.push('    ' + t('diagNeverStarted', p.namespace ? t('yes') : t('no'), p.readyState));
           else {
-            lines.push(`    stopped at stage "${p.status.stage}"`);
-            if (p.status.error) lines.push('    error: ' + p.status.error.split('\n').slice(0, 4).join('\n           '));
+            lines.push('    ' + t('diagStoppedAt', p.status.stage));
+            if (p.status.error) lines.push('    ' + t('diagError', p.status.error.split('\n').slice(0, 4).join('\n           ')));
           }
         }
       }
     }
     const other = r.data.length - web.length;
-    if (other) lines.push('', `${other} other tab(s) are browser or store pages, where extensions can't run.`);
+    if (other) lines.push('', t('diagOtherTabs', other));
     out.textContent = lines.join('\n');
   }
   $('#check-tabs').addEventListener('click', () => tabReport(false));
