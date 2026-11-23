@@ -94,6 +94,13 @@ importScripts(
         case MSG.SEP_ADD: return void (await FB.sepAdd(msg.folderId, msg.afterId));
         case MSG.SEP_DELETE: return void (await FB.sepDelete(String(msg.id)));
         case 'fb:validate': return void FB.scheduleValidate(0);
+        case 'fb:sepImport': {
+          // Only from FavBro's own extension pages (the options page), never from content scripts.
+          if (sender.id !== chrome.runtime.id || !sender.url || !sender.url.startsWith(chrome.runtime.getURL(''))) return undefined;
+          const items = (Array.isArray(msg.items) ? msg.items : [])
+            .filter((it) => it && typeof it.folderId === 'string' && (it.afterId === null || typeof it.afterId === 'string'));
+          return void (await FB.sepImport(items, msg.mode === 'replace' ? 'replace' : 'merge'));
+        }
         case 'fb:openOptions': return void chrome.runtime.openOptionsPage();
         default: return undefined;
       }

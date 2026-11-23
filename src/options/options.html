@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FavBro options</title>
+  <link rel="icon" href="../../icons/icon32.png">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div id="preview-wrap">
+    <div class="preview-label">Live preview <span class="hint">— right-click items to add separators; clicks open in background tabs</span></div>
+    <div id="preview-host"></div>
+  </div>
+
+  <main>
+    <header>
+      <img src="../../icons/icon48.png" alt="" width="32" height="32">
+      <h1>FavBro</h1>
+      <span class="hint" id="browser-name"></span>
+    </header>
+
+    <div id="notices"></div>
+
+    <!-- ===================== Source folder ===================== -->
+    <section id="sec-folder">
+      <h2>Source folder</h2>
+      <p class="hint">The bar shows the contents of this folder. FavBro only reads your bookmarks; it never changes them.</p>
+      <div id="picker" class="picker" role="tree" aria-label="Bookmark folders"></div>
+    </section>
+
+    <!-- ===================== Display ===================== -->
+    <section id="sec-display">
+      <h2>Display</h2>
+      <fieldset class="radios" data-key="displayMode">
+        <label><input type="radio" name="displayMode" value="always"> Always visible</label>
+        <label><input type="radio" name="displayMode" value="hover"> Show on hover at the top edge</label>
+        <label><input type="radio" name="displayMode" value="addressbar"> Show when heading for the address bar</label>
+        <label><input type="radio" name="displayMode" value="hotkey"> Hotkey only</label>
+      </fieldset>
+
+      <div class="mode-opts" data-mode="hover">
+        <label class="slider">Trigger zone height <input type="range" data-key="hoverZone" min="1" max="60"> <output></output> px</label>
+        <label class="slider">Show delay <input type="range" data-key="hoverShowDelay" min="0" max="1500" step="50"> <output></output> ms</label>
+        <label class="slider">Hide delay <input type="range" data-key="hoverHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
+      </div>
+
+      <div class="mode-opts" data-mode="addressbar">
+        <label class="check"><input type="checkbox" data-key="abRequireBlur"> Only when the page also loses focus right after (e.g. a click in the address bar or toolbar)</label>
+        <label class="slider">Hide delay <input type="range" data-key="abHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
+        <p class="hint">This is a heuristic: the bar appears when the mouse leaves the page through its top edge.
+          Extensions cannot detect address-bar focus, so Ctrl+L, Alt+D and F6 can't trigger it — use the hotkey for that.</p>
+      </div>
+
+      <h3>Layout</h3>
+      <fieldset class="radios" data-key="layout">
+        <label><input type="radio" name="layout" value="overlay"> Overlay — the bar floats over the page</label>
+        <label><input type="radio" name="layout" value="push"> Push the page down</label>
+      </fieldset>
+      <p class="hint">Push applies to "Always visible" only. It can disturb sites with fixed headers, which may end up under the bar.</p>
+    </section>
+
+    <!-- ===================== Hotkey ===================== -->
+    <section id="sec-hotkey">
+      <h2>Hotkey</h2>
+      <p>"Toggle FavBro bar": <kbd id="hotkey">not set</kbd></p>
+      <p><button type="button" id="open-shortcuts">Change shortcut…</button> <span class="hint" id="shortcuts-note"></span></p>
+      <p class="hint">Works in every display mode. In "Always visible" it hides/shows the bar; otherwise it shows the bar until pressed again (or Esc).
+        When the bar appears this way it gets keyboard focus: ←/→ move, ↓ or Enter opens a folder, Esc leaves.
+        Avoid Ctrl+Shift+B — that toggles the native bar.</p>
+    </section>
+
+    <!-- ===================== Folders & menus ===================== -->
+    <section id="sec-menus">
+      <h2>Folders &amp; menus</h2>
+      <fieldset class="radios" data-key="folderOpen">
+        <label><input type="radio" name="folderOpen" value="click"> Open folders on click</label>
+        <label><input type="radio" name="folderOpen" value="hover"> Open folders on hover</label>
+      </fieldset>
+      <label class="slider">Hover delay (also used for submenus) <input type="range" data-key="folderHoverDelay" min="0" max="1000" step="25"> <output></output> ms</label>
+      <label class="slider">Ask before "open all" above <input type="range" data-key="openAllConfirm" min="0" max="50"> <output></output> bookmarks</label>
+      <p class="hint">Left click: current tab · middle click or Ctrl+click: background tab · Shift+click: new window ·
+        middle click (or Ctrl+click) on a folder: open all its bookmarks.</p>
+    </section>
+
+    <!-- ===================== Appearance ===================== -->
+    <section id="sec-appearance">
+      <h2>Appearance</h2>
+
+      <h3>Density</h3>
+      <fieldset class="radios inline" data-key="densityPreset">
+        <label><input type="radio" name="densityPreset" value="compact"> Compact</label>
+        <label><input type="radio" name="densityPreset" value="normal"> Normal</label>
+        <label><input type="radio" name="densityPreset" value="comfortable"> Comfortable</label>
+        <label><input type="radio" name="densityPreset" value="custom"> Custom</label>
+      </fieldset>
+      <label class="slider">Spacing <input type="range" data-key="spacing" min="0" max="24"> <output></output> px</label>
+      <label class="slider">Bar height <input type="range" data-key="barHeight" min="18" max="64"> <output></output> px</label>
+      <label class="slider">Menu item height <input type="range" data-key="menuItemHeight" min="16" max="56"> <output></output> px</label>
+      <label class="slider">Font size <input type="range" data-key="fontSize" min="9" max="24"> <output></output> px</label>
+      <label class="slider">Maximum label width <input type="range" data-key="maxLabelWidth" min="24" max="600" step="4"> <output></output> px</label>
+
+      <h3>Show</h3>
+      <fieldset class="radios inline" data-key="show">
+        <label><input type="radio" name="show" value="both"> Icon + label</label>
+        <label><input type="radio" name="show" value="icon"> Icon only</label>
+        <label><input type="radio" name="show" value="label"> Label only</label>
+      </fieldset>
+
+      <h3>Folder icon</h3>
+      <fieldset class="radios icons" data-key="folderIcon" id="folder-icons">
+        <label><input type="radio" name="folderIcon" value="yellow"> <span class="ico" data-icon="folder-yellow"></span> Yellow</label>
+        <label><input type="radio" name="folderIcon" value="flat"> <span class="ico" data-icon="folder-flat"></span> Flat colored</label>
+        <label><input type="radio" name="folderIcon" value="outline"> <span class="ico" data-icon="folder-outline"></span> Outline</label>
+        <label><input type="radio" name="folderIcon" value="classic"> <span class="ico" data-icon="folder-classic"></span> Classic</label>
+        <label><input type="radio" name="folderIcon" value="custom"> <span class="ico" id="custom-ico"></span> Custom</label>
+      </fieldset>
+      <label class="inline-ctl" id="flat-color-row">Flat color <input type="color" data-key="flatColor"></label>
+      <div class="inline-ctl">
+        <button type="button" id="upload-icon">Upload custom icon…</button>
+        <button type="button" id="remove-icon">Remove</button>
+        <input type="file" id="icon-file" accept=".svg,.png,image/svg+xml,image/png" hidden>
+        <span class="hint">SVG or PNG, up to 256 KB. Stored in this browser only.</span>
+      </div>
+
+      <h3>Theme</h3>
+      <fieldset class="radios inline" data-key="theme">
+        <label><input type="radio" name="theme" value="system"> Follow system</label>
+        <label><input type="radio" name="theme" value="light"> Light</label>
+        <label><input type="radio" name="theme" value="dark"> Dark</label>
+      </fieldset>
+      <label class="slider">Bar background opacity <input type="range" data-key="bgOpacity" min="20" max="100"> <output></output> %</label>
+      <label class="check"><input type="checkbox" data-key="shadow"> Subtle shadow under the bar</label>
+    </section>
+
+    <!-- ===================== Separators & backup ===================== -->
+    <section id="sec-backup">
+      <h2>Separators &amp; backup</h2>
+      <p class="hint">Right-click any item on the bar or in a menu to insert or delete a separator. Separators are stored only
+        by FavBro, in this browser profile, as bookmark IDs; they don't sync between devices.
+        Use export / import to move them to another browser, profile or computer.</p>
+      <p><span id="sep-count"></span></p>
+      <p>
+        <button type="button" id="btn-export">Export…</button>
+        <button type="button" id="btn-import">Import…</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+      </p>
+    </section>
+
+    <!-- ===================== Limitations ===================== -->
+    <section id="sec-limits">
+      <h2>Known limitations</h2>
+      <ul>
+        <li>No bar on browser pages (<code>edge://</code>, <code>chrome://</code>, <code>vivaldi://</code>), the extension stores, or the built-in PDF viewer — extensions can't run there.</li>
+        <li>The new tab page is not replaced (by design).</li>
+        <li>Separators don't sync automatically between devices: use export / import.</li>
+        <li>Bookmark changes made while FavBro is disabled can't be tracked, so separators next to items changed in the meantime may be dropped.</li>
+        <li>"Show when heading for the address bar" is a heuristic; keyboard focus of the address bar can't be detected.</li>
+        <li>Push mode can disturb sites with fixed headers.</li>
+        <li><code>javascript:</code> bookmarklets can't be run by an extension; they are shown greyed out.</li>
+        <li>The bar follows the page zoom level.</li>
+      </ul>
+    </section>
+
+    <details id="diag">
+      <summary>Diagnostics</summary>
+      <p class="hint">Shows the raw bookmarks tree exactly as this browser exposes it to extensions (useful to check how Vivaldi's
+        native separators appear). Nothing leaves this page.</p>
+      <button type="button" id="dump-tree">Dump bookmarks tree</button>
+      <textarea id="dump" readonly spellcheck="false"></textarea>
+    </details>
+  </main>
+
+  <!-- Export dialog -->
+  <dialog id="dlg-export">
+    <form method="dialog">
+      <h3>Export</h3>
+      <label class="check"><input type="checkbox" id="ex-settings" checked> Settings</label>
+      <label class="check"><input type="checkbox" id="ex-seps" checked> Separators</label>
+      <p class="hint">Separators are written as one-way SHA-256 hashes of each anchor's address, title and folder path,
+        computed now, so they can be rebuilt on another device. No addresses or titles are written to the file.</p>
+      <div class="btns"><button value="cancel">Cancel</button> <button value="ok" class="primary">Export</button></div>
+    </form>
+  </dialog>
+
+  <!-- Import dialog -->
+  <dialog id="dlg-import">
+    <form method="dialog">
+      <h3>Import</h3>
+      <p id="im-file" class="hint"></p>
+      <label class="check"><input type="checkbox" id="im-settings" checked> Settings</label>
+      <label class="check"><input type="checkbox" id="im-seps" checked> Rebuild separators</label>
+      <fieldset class="radios" id="im-mode">
+        <label><input type="radio" name="im-mode" value="merge" checked> Merge with existing separators</label>
+        <label><input type="radio" name="im-mode" value="replace"> Replace existing separators</label>
+      </fieldset>
+      <div class="btns"><button value="cancel">Cancel</button> <button value="ok" class="primary">Import</button></div>
+    </form>
+  </dialog>
+
+  <script src="../shared/defaults.js"></script>
+  <script src="../shared/msg.js"></script>
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/vivaldi.js"></script>
+  <script src="../shared/tree.js"></script>
+  <script src="../shared/browser.js"></script>
+  <script src="../ui/styles.js"></script>
+  <script src="../ui/menu.js"></script>
+  <script src="../ui/ctxmenu.js"></script>
+  <script src="../ui/bar.js"></script>
+  <script src="picker.js"></script>
+  <script src="backup.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

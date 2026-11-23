@@ -1,0 +1,322 @@
+/* FavBro — options page. */
+(async function () {
+  'use strict';
+  const FB = globalThis.FavBro;
+  const L = FB.LOCAL;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+
+  let settings = await FB.getSettings();
+  const browser = await FB.detectBrowser();
+  const binfo = FB.BROWSER_INFO[browser] || FB.BROWSER_INFO.chrome;
+  $('#browser-name').textContent = binfo.name;
+
+  // ---------------- live preview (same renderer as the real bar) ----------------
+  const phost = $('#preview-host');
+  const proot = phost.attachShadow({ mode: 'open' });
+  const favBase = chrome.runtime.getURL('/_favicon/');
+  const favSize = (devicePixelRatio || 1) > 1 ? 32 : 16;
+  const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => null);
+  const preview = FB.ui.createBar({
+    root: proot, host: phost, preview: true,
+    faviconUrl: (url) => favBase + '?pageUrl=' + encodeURIComponent(url) + '&size=' + favSize,
+    actions: {
+      // In the preview, "current tab" would replace this page: open in a background tab instead.
+      open: (url, where) => (where === 'window' ? chrome.windows.create({ url }) : chrome.tabs.create({ url, active: false })),
+      openAll: (folderId) => send({ type: FB.MSG.OPEN_ALL, folderId }),
+      sepAdd: (folderId, afterId) => send({ type: FB.MSG.SEP_ADD, folderId, afterId }),
+      sepDelete: (id) => send({ type: FB.MSG.SEP_DELETE, id }),
+      openOptions: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+    },
+  });
+  preview.setVisible(true);
+
+  let resolved = await FB.resolveFolder(settings.folderId);
+
+  async function refreshPreview() {
+    resolved = await FB.resolveFolder(settings.folderId);
+    const [tree, local] = await Promise.all([
+      FB.buildSubtree(resolved.id),
+      chrome.storage.local.get([L.separators, L.customIcon]),
+    ]);
+    await preview.update({ settings, tree, separators: local[L.separators] || [], customIcon: local[L.customIcon] || null });
+  }
+
+  // ---------------- controls ----------------
+  const DENSITY_KEYS = ['spacing', 'barHeight', 'menuItemHeight', 'fontSize'];
+  const timers = {};
+
+  async function save(key, value) {
+    const partial = { [key]: value };
+    if (DENSITY_KEYS.includes(key)) partial.densityPreset = 'custom';
+    if (key === 'densityPreset' && FB.DENSITY_PRESETS[value]) Object.assign(partial, FB.DENSITY_PRESETS[value]);
+    settings = await FB.setSettings(partial);
+    syncControls();
+    refreshPreview();
+  }
+
+  function saveDebounced(key, value) {
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(() => save(key, value), 120);
+  }
+
+  for (const fs of $$('fieldset[data-key]')) {
+    const key = fs.dataset.key;
+    fs.addEventListener('change', (ev) => { if (ev.target.type === 'radio') save(key, ev.target.value); });
+  }
+  for (const inp of $$('input[data-key]')) {
+    const key = inp.dataset.key;
+    if (inp.type === 'range') {
+      inp.addEventListener('input', () => {
+        inp.parentElement.querySelector('output').textContent = inp.value;
+        saveDebounced(key, Number(inp.value));
+      });
+    } else if (inp.type === 'checkbox') {
+      inp.addEventListener('change', () => save(key, inp.checked));
+    } else if (inp.type === 'color') {
+      inp.addEventListener('input', () => saveDebounced(key, inp.value));
+    }
+  }
+
+  function syncControls() {
+    for (const fs of $$('fieldset[data-key]')) {
+      const v = settings[fs.dataset.key];
+      for (const r of fs.querySelectorAll('input[type=radio]')) r.checked = r.value === v;
+    }
+    for (const inp of $$('input[data-key]')) {
+      const v = settings[inp.dataset.key];
+      if (inp.type === 'checkbox') inp.checked = !!v;
+      else if (inp.type === 'range') {
+        if (document.activeElement !== inp) inp.value = v;
+        inp.parentElement.querySelector('output').textContent = inp.value;
+      } else if (document.activeElement !== inp) inp.value = v;
+    }
+    for (const box of $$('.mode-opts')) box.hidden = box.dataset.mode !== settings.displayMode;
+    $('#flat-color-row').hidden = settings.folderIcon !== 'flat';
+    for (const span of $$('.ico[data-icon]')) span.replaceChildren(FB.icons.make(span.dataset.icon, settings.flatColor));
+  }
+
+  // ---------------- folder picker ----------------
+  const picker = FB.createPicker($('#picker'), (id) => save('folderId', id));
+
+  // ---------------- custom folder icon ----------------
+  async function rasterize(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); // an SVG loaded as <img> can't run scripts
+      img.src = url;
+      await img.decode();
+      const S = 64;
+      const c = document.createElement('canvas');
+      c.width = S; c.height = S;
+      const w = img.naturalWidth || S, h = img.naturalHeight || S;
+      const k = Math.min(S / w, S / h);
+      const dw = w * k, dh = h * k;
+      c.getContext('2d').drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+      return c.toDataURL('image/png').split(',')[1];
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function showCustomIcon() {
+    const r = await chrome.storage.local.get(L.customIcon);
+    const ci = r[L.customIcon];
+    const span = $('#custom-ico');
+    if (ci && ci.png) {
+      const img = new Image(18, 18);
+      img.src = 'data:image/png;base64,' + ci.png;
+      img.alt = '';
+      span.replaceChildren(img);
+    } else span.replaceChildren();
+    $('#remove-icon').hidden = !(ci && ci.png);
+    $('#folder-icons input[value=custom]').disabled = !(ci && ci.png);
+  }
+
+  $('#upload-icon').addEventListener('click', () => $('#icon-file').click());
+  $('#icon-file').addEventListener('change', async (ev) => {
+    const file = ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    if (file.size > 256 * 1024) return notice('The icon file is larger than 256 KB.', { kind: 'temp' });
+    if (!/^image\/(png|svg\+xml)$/.test(file.type) && !/\.(png|svg)$/i.test(file.name)) {
+      return notice('Please choose an SVG or PNG file.', { kind: 'temp' });
+    }
+    try {
+      const png = await rasterize(file);
+      await chrome.storage.local.set({ [L.customIcon]: { png, w: 64, h: 64 } });
+      await save('folderIcon', 'custom');
+      showCustomIcon();
+    } catch (e) {
+      notice('That image could not be read.', { kind: 'temp' });
+    }
+  });
+  $('#remove-icon').addEventListener('click', async () => {
+    await chrome.storage.local.remove(L.customIcon);
+    if (settings.folderIcon === 'custom') await save('folderIcon', 'yellow');
+    showCustomIcon();
+    refreshPreview();
+  });
+
+  // ---------------- hotkey ----------------
+  async function showHotkey() {
+    const cmds = await chrome.commands.getAll();
+    const c = cmds.find((x) => x.name === 'toggle-bar');
+    $('#hotkey').textContent = (c && c.shortcut) || 'not set';
+  }
+  $('#open-shortcuts').addEventListener('click', () => chrome.tabs.create({ url: binfo.shortcuts }));
+  $('#shortcuts-note').textContent = binfo.note || '';
+  window.addEventListener('focus', showHotkey);
+
+  // ---------------- notices ----------------
+  function notice(text, { kind = 'info', actions = [] } = {}) {
+    const n = document.createElement('div');
+    n.className = 'notice';
+    n.dataset.kind = kind;
+    const p = document.createElement('span');
+    p.textContent = text;
+    const btns = document.createElement('span');
+    for (const a of actions) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = a.label;
+      b.addEventListener('click', async () => { await a.run(); n.remove(); });
+      btns.appendChild(b);
+    }
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = 'Dismiss';
+    x.addEventListener('click', () => n.remove());
+    if (kind === 'temp' || kind === 'info') btns.appendChild(x);
+    n.append(p, btns);
+    $('#notices').appendChild(n);
+    if (kind === 'temp') setTimeout(() => n.remove(), 8000);
+    return n;
+  }
+
+  async function refreshNotices() {
+    $$('#notices .notice[data-kind=state]').forEach((n) => n.remove());
+    if (resolved.fallback) {
+      notice(`The folder you chose no longer exists, so FavBro is showing the ${binfo.bar} instead. Pick another folder below.`, {
+        kind: 'state',
+        actions: [{ label: `Use the ${binfo.bar}`, run: () => save('folderId', null) }],
+      });
+    }
+    const r = await chrome.storage.local.get([L.dropped, L.separators]);
+    const dropped = r[L.dropped] || 0;
+    if (dropped > 0) {
+      notice(`${dropped} separator${dropped === 1 ? '' : 's'} could not be restored — import a backup to rebuild them.`, {
+        kind: 'state',
+        actions: [
+          { label: 'Import…', run: () => $('#import-file').click() },
+          { label: 'Dismiss', run: () => chrome.storage.local.set({ [L.dropped]: 0 }) },
+        ],
+      });
+    }
+    const count = (r[L.separators] || []).length;
+    $('#sep-count').textContent = count ? `${count} separator${count === 1 ? '' : 's'} stored.` : 'No separators yet.';
+  }
+
+  // ---------------- export / import ----------------
+  const dlgEx = $('#dlg-export');
+  $('#btn-export').addEventListener('click', () => dlgEx.showModal());
+  dlgEx.addEventListener('close', async () => {
+    if (dlgEx.returnValue !== 'ok') return;
+    const opts = { settings: $('#ex-settings').checked, separators: $('#ex-seps').checked };
+    if (!opts.settings && !opts.separators) return;
+    try {
+      const r = await FB.backup.exportFile(opts);
+      let msg = 'Backup exported.';
+      if (opts.separators) msg += ` ${r.separators} separator${r.separators === 1 ? '' : 's'} written.`;
+      if (r.skipped) msg += ` ${r.skipped} could not be resolved and were left out.`;
+      notice(msg, { kind: 'temp' });
+    } catch (e) {
+      notice('Export failed: ' + e.message, { kind: 'info' });
+    }
+  });
+
+  const dlgIm = $('#dlg-import');
+  let pending = null;
+  $('#btn-import').addEventListener('click', () => $('#import-file').click());
+  $('#import-file').addEventListener('change', async (ev) => {
+    const file = ev.target.files[0];
+    ev.target.value = '';
+    if (!file) return;
+    try {
+      pending = await FB.backup.readFile(file);
+    } catch (e) {
+      notice(e.message, { kind: 'info' });
+      return;
+    }
+    const hasS = !!pending.settings;
+    const hasSep = Array.isArray(pending.separators);
+    $('#im-settings').checked = hasS; $('#im-settings').disabled = !hasS;
+    $('#im-seps').checked = hasSep; $('#im-seps').disabled = !hasSep;
+    const when = pending.exportedAt ? new Date(pending.exportedAt).toLocaleString() : 'unknown date';
+    $('#im-file').textContent = `${file.name} — exported ${when}` + (hasSep ? `, ${pending.separators.length} separators` : '');
+    dlgIm.showModal();
+  });
+  dlgIm.addEventListener('close', async () => {
+    if (dlgIm.returnValue !== 'ok' || !pending) return;
+    const data = pending;
+    pending = null;
+    const opts = {
+      settings: $('#im-settings').checked,
+      separators: $('#im-seps').checked,
+      mode: ($('#im-mode input:checked') || {}).value === 'replace' ? 'replace' : 'merge',
+    };
+    try {
+      const r = await FB.backup.importData(data, opts);
+      const parts = [];
+      if (r.settings) {
+        parts.push('Settings applied' + (r.folderFound === false ? ' (the source folder was not found here; keeping the current one).' : '.'));
+      }
+      if (opts.separators) parts.push(`${r.placed} separator${r.placed === 1 ? '' : 's'} placed, ${r.notFound} not found.`);
+      notice(parts.join(' ') || 'Nothing imported.', { kind: 'info' });
+      settings = await FB.getSettings();
+      syncControls();
+      await refreshAll();
+    } catch (e) {
+      notice('Import failed: ' + e.message, { kind: 'info' });
+    }
+  });
+
+  // ---------------- diagnostics ----------------
+  $('#dump-tree').addEventListener('click', async () => {
+    const tree = await chrome.bookmarks.getTree();
+    const ta = $('#dump');
+    ta.value = `Browser: ${binfo.name}\nUser agent: ${navigator.userAgent}\n\n` + JSON.stringify(tree, null, 1);
+    ta.classList.add('shown');
+  });
+
+  // ---------------- live updates ----------------
+  async function refreshAll() {
+    await refreshPreview();
+    await picker.render(resolved.id);
+    await refreshNotices();
+  }
+  let bmTimer = null;
+  const onBookmarks = () => { clearTimeout(bmTimer); bmTimer = setTimeout(refreshAll, 200); };
+  for (const ev of ['onCreated', 'onChanged', 'onMoved', 'onRemoved', 'onChildrenReordered', 'onImportEnded']) {
+    if (chrome.bookmarks[ev]) chrome.bookmarks[ev].addListener(onBookmarks);
+  }
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (FB.isSettingsChange(changes, area)) {
+      settings = await FB.getSettings();
+      syncControls();
+      if ('folderId' in changes) await refreshAll(); else refreshPreview();
+    }
+    if (area === 'local' && (L.separators in changes || L.dropped in changes || L.customIcon in changes)) {
+      refreshPreview();
+      refreshNotices();
+      if (L.customIcon in changes) showCustomIcon();
+    }
+  });
+
+  // ---------------- init ----------------
+  syncControls();
+  await showCustomIcon();
+  await showHotkey();
+  await refreshAll();
+  send({ type: 'fb:validate' }); // count separators lost while FavBro was disabled
+})();
