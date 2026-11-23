@@ -50,14 +50,25 @@
     const partial = { [key]: value };
     if (DENSITY_KEYS.includes(key)) partial.densityPreset = 'custom';
     if (key === 'densityPreset' && FB.DENSITY_PRESETS[value]) Object.assign(partial, FB.DENSITY_PRESETS[value]);
-    settings = await FB.setSettings(partial);
+    try {
+      settings = await FB.setSettings(partial);
+    } catch (e) {
+      // e.g. storage.sync write quota (about 120 writes per minute)
+      notice('Could not save the setting: ' + e.message, { kind: 'temp' });
+      return;
+    }
     syncControls();
     refreshPreview();
   }
 
+  /** Sliders: update the preview at once from local state, write to storage.sync sparingly. */
   function saveDebounced(key, value) {
+    const local = Object.assign({}, settings, { [key]: value });
+    if (DENSITY_KEYS.includes(key)) local.densityPreset = 'custom';
+    settings = FB.migrate(local);
+    preview.update({ settings });
     clearTimeout(timers[key]);
-    timers[key] = setTimeout(() => save(key, value), 120);
+    timers[key] = setTimeout(() => save(key, value), 400);
   }
 
   for (const fs of $$('fieldset[data-key]')) {

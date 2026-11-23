@@ -52,6 +52,43 @@ FavBro's own storage.
   greyed out.
 - Tabs that were open before FavBro was installed or updated get the bar injected
   automatically on http(s) pages; other tabs need a reload.
+- The bar follows the page zoom level (it's part of the page, not of the browser UI).
+- Local `file://` pages only get the bar if "Allow access to file URLs" is enabled for FavBro.
+
+## Notes
+
+- **Vivaldi**: Vivaldi's own bookmark separators (stored as bookmarks named `---` with a placeholder
+  address) are shown as separators too, read-only. FavBro's own separators are separate and stored by FavBro.
+- **Settings sync**: settings are kept in `storage.sync`, so they follow your browser sync. The chosen
+  folder and the separators are per device (bookmark IDs differ between devices).
+- **Options › Diagnostics** can dump the raw bookmarks tree as the browser exposes it to extensions.
+
+## Development
+
+Plain JavaScript, HTML and CSS — no build step. Layout:
+
+```
+manifest.json
+src/shared/      settings, messages, icons, tree reading (loaded everywhere)
+src/background/  service worker: tree cache, separator store + re-anchoring, opening tabs
+src/ui/          the bar and menus (shared by the content script and the options preview)
+src/content/     content script bootstrap and display modes
+src/options/     options page, folder picker, export/import
+tests/run.mjs    logic tests with a mocked chrome API
+tools/           icon generator (PowerShell)
+```
+
+Run the logic tests (Node 18+), in PowerShell:
+
+```powershell
+node tests/run.mjs
+```
+
+Regenerate the toolbar icons:
+
+```powershell
+.\tools\make-icons.ps1
+```
 
 ## Possible later features
 
