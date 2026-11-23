@@ -18,7 +18,7 @@
     let overUI = false;
     let menuOpen = false;
     let lastY = Infinity;
-    let abArmedAt = 0;
+    let outTop = false;      // the pointer left the page through the top and hasn't come back
     let showT = null;
     let hideT = null;
 
@@ -57,6 +57,7 @@
 
     // ---------- page observers ----------
     function onMove(e) {
+      outTop = false;
       overUI = e.target === host;
       lastY = e.clientY;
       if (s.displayMode === 'hover') {
@@ -79,17 +80,20 @@
       if (e.relatedTarget) return;
       // The pointer left the page (into browser UI or another window).
       overUI = false;
-      if (s.displayMode === 'addressbar' && e.clientY <= 0) {
-        if (s.abRequireBlur) abArmedAt = Date.now();
-        else { cancelHide(); abShown = true; apply(); }
+      // A fast upward exit can report a last position a few pixels inside the page.
+      outTop = e.clientY <= 8;
+      if (s.displayMode === 'addressbar' && outTop) {
+        if (!s.abRequireBlur) { cancelHide(); abShown = true; apply(); }
       } else if (s.displayMode === 'hover') {
         clearTimeout(showT); showT = null;
         if (hoverShown) scheduleHide(s.hoverHideDelay, () => { hoverShown = false; });
       }
     }
 
+    // The page lost focus while the pointer is up in the browser UI (it left through the top and
+    // hasn't come back): most likely a click in the address bar, toolbar or tab strip.
     function onBlur() {
-      if (s.displayMode === 'addressbar' && s.abRequireBlur && Date.now() - abArmedAt < 700) {
+      if (s.displayMode === 'addressbar' && s.abRequireBlur && outTop) {
         cancelHide(); abShown = true; apply();
       }
     }

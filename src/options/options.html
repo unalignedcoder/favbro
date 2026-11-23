@@ -46,6 +46,8 @@
         <div class="choice">
           <label class="choice-head"><input type="radio" name="displayMode" value="hover"> Show on hover at the top edge</label>
           <div class="sub" data-mode="hover">
+            <p class="hint">The bar appears when the mouse rests in a thin zone at the top of the page, without leaving it.
+              Moving quickly up and out of the page doesn't trigger it.</p>
             <label class="slider">Trigger zone height <input type="range" data-key="hoverZone" min="1" max="60"> <output></output> px</label>
             <label class="slider">Show delay <input type="range" data-key="hoverShowDelay" min="0" max="1500" step="50"> <output></output> ms</label>
             <label class="slider">Hide delay <input type="range" data-key="hoverHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
@@ -55,10 +57,12 @@
         <div class="choice">
           <label class="choice-head"><input type="radio" name="displayMode" value="addressbar"> Show when heading for the address bar</label>
           <div class="sub" data-mode="addressbar">
-            <label class="check"><input type="checkbox" data-key="abRequireBlur"> Only when the page also loses focus right after (e.g. a click in the address bar or toolbar)</label>
+            <p class="hint">The bar appears as soon as the mouse leaves the page through its top edge, towards the tabs and the address bar.</p>
+            <label class="check"><input type="checkbox" data-key="abRequireBlur"> Wait until I click up there (address bar, toolbar or tabs)</label>
             <label class="slider">Hide delay <input type="range" data-key="abHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
-            <p class="hint">A heuristic: the bar appears when the mouse leaves the page through its top edge.
-              Extensions can't detect address-bar focus, so Ctrl+L, Alt+D and F6 can't trigger it — use the hotkey for that.</p>
+            <p class="hint">A heuristic: extensions can't see the address bar itself, only that the mouse left the page upward and the
+              page then lost focus. So Ctrl+L, Alt+D and F6 can't trigger it — use the hotkey for that. The bar hides again when
+              the mouse comes back into the page (and leaves the bar) or when you click back into the page.</p>
           </div>
         </div>
 
