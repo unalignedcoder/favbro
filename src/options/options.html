@@ -33,27 +33,22 @@
     <!-- ===================== Display ===================== -->
     <section id="sec-display">
       <h2>Display</h2>
-      <h3>Position</h3>
-      <div class="radios inline">
-        <label><input type="radio" name="position" value="top"> Top of the window</label>
-        <label><input type="radio" name="position" value="bottom"> Bottom of the window (menus open upward)</label>
-      </div>
-      <h3>When to show the bar</h3>
+
       <div class="choices">
         <div class="choice">
           <label class="choice-head"><input type="radio" name="displayMode" value="always"> Always visible</label>
           <div class="sub" data-mode="always">
             <label class="check"><input type="radio" name="layout" value="overlay"> Overlay — the bar floats over the page</label>
-            <label class="check"><input type="radio" name="layout" value="push"> Make room for the bar (push the page)</label>
-            <p class="hint">Pushing can disturb sites with fixed headers or footers, which may end up under the bar.</p>
+            <label class="check"><input type="radio" name="layout" value="push"> Make room for the bar (push the page down)</label>
+            <p class="hint">Pushing can disturb sites with fixed headers, which may end up under the bar.</p>
           </div>
         </div>
 
         <div class="choice">
-          <label class="choice-head"><input type="radio" name="displayMode" value="hover"> Show on hover at the edge</label>
+          <label class="choice-head"><input type="radio" name="displayMode" value="hover"> Show on hover at the top edge</label>
           <div class="sub" data-mode="hover">
-            <p class="hint">The bar appears when the mouse reaches the edge of the page where the bar sits (a thin trigger zone),
-              or leaves the page through that edge. It hides when the mouse moves away from it.</p>
+            <p class="hint">The bar appears when the mouse reaches the top edge of the page (a thin trigger zone),
+              or leaves the page through the top. It hides when the mouse moves away from it.</p>
             <label class="slider">Trigger zone height <input type="range" data-key="hoverZone" min="1" max="60"> <output></output> px</label>
             <label class="slider">Show delay <input type="range" data-key="hoverShowDelay" min="0" max="1500" step="50"> <output></output> ms</label>
             <label class="slider">Hide delay <input type="range" data-key="hoverHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
@@ -141,6 +136,10 @@
         <label><input type="radio" name="show" value="both"> Icon + label</label>
         <label><input type="radio" name="show" value="icon"> Icon only</label>
         <label><input type="radio" name="show" value="label"> Label only</label>
+      </fieldset>
+      <fieldset class="radios inline">
+        <label><input type="radio" name="align" value="left"> Items on the left</label>
+        <label><input type="radio" name="align" value="center"> Items centered</label>
       </fieldset>
 
       <h3>Folder icon</h3>

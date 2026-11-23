@@ -39,13 +39,10 @@
   transform: translateY(-100%); opacity: 0; pointer-events: none; visibility: hidden;
   transition: transform .12s ease, opacity .12s ease, visibility 0s linear .12s;
 }
-.wrap.pos-bottom .bar {
-  top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid var(--border);
-}
-.wrap.pos-bottom.shadow .bar { box-shadow: 0 -1px 5px rgba(0,0,0,.18); }
-.wrap.pos-bottom .bar.hidden { transform: translateY(100%); }
-.wrap.pos-bottom .dialog { top: auto; bottom: calc(var(--fb-h) + 12px); }
-.wrap.preview .bar { position: relative; top: auto; bottom: auto; }
+.wrap.preview .bar { position: relative; }
+/* Centered: two flexible spacers that shrink to nothing when the items overflow, so overflow
+   still goes to the right (into the "»" menu) and is measured the same way. */
+.wrap.align-center .items::before, .wrap.align-center .items::after { content: ""; flex: 1 1 0; min-width: 0; }
 
 .items {
   position: relative; flex: 1 1 auto; min-width: 0; height: 100%;

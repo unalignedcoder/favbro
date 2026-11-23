@@ -100,8 +100,6 @@
 
   // ---------- push mode ----------
   let settings = FB.migrate({});
-  // Top: margin above the page. Bottom: padding below it, so the end of the page can be scrolled
-  // out from under the bar.
   let pushedProp = null;
   let saved = null;
   function restorePush(de) {
@@ -113,7 +111,7 @@
   function applyPush(visible) {
     const de = document.documentElement;
     const want = !dead && visible && settings.layout === 'push' && settings.displayMode === 'always';
-    const prop = settings.position === 'bottom' ? 'padding-bottom' : 'margin-top';
+    const prop = 'margin-top';
     if (want) {
       if (pushedProp !== prop) {
         restorePush(de);

@@ -15,10 +15,9 @@
   FB.DEFAULTS = {
     schemaVersion: FB.SCHEMA_VERSION,
     folderId: null,            // null = native bookmarks/favorites bar root
-    position: 'top',           // top | bottom (edge of the window the bar sits on)
     displayMode: 'always',     // always | hover | addressbar (= on a click in the toolbar) | hotkey
     layout: 'overlay',         // overlay | push
-    hoverZone: 8,              // px from the bar's edge
+    hoverZone: 8,              // px from the top edge
     hoverShowDelay: 150,       // ms
     hoverHideDelay: 600,       // ms
     abHideDelay: 400,          // ms
@@ -33,6 +32,7 @@
     fontSize: 13,
     maxLabelWidth: 160,        // px, labels are ellipsized beyond this
     show: 'both',              // both | icon | label
+    align: 'left',             // left | center (items on the bar)
     folderIcon: 'yellow',      // yellow | flat | outline | classic | custom
     flatColor: '#4a8fe7',
     theme: 'system',           // system | light | dark
@@ -54,7 +54,7 @@
   };
 
   const ENUMS = {
-    position: ['top', 'bottom'],
+    align: ['left', 'center'],
     searchEngine: Object.keys(FB.SEARCH_ENGINES),
     displayMode: ['always', 'hover', 'addressbar', 'hotkey'],
     layout: ['overlay', 'push'],

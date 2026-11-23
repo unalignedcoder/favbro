@@ -1,5 +1,5 @@
-/* FavBro — display modes: always / hover / addressbar (toolbar click) / hotkey, for a bar at the
- * top or bottom edge; plus the hotkey toggle and fullscreen hiding.
+/* FavBro — display modes: always / hover / addressbar (toolbar click) / hotkey; plus the hotkey
+ * toggle and fullscreen hiding.
  * All page listeners here are passive observers: nothing is ever preventDefault-ed. */
 (function (g) {
   'use strict';
@@ -25,17 +25,14 @@
     // Where the pointer is, as far as the page can tell:
     let seen = false;        // the pointer has been inside the page since the tab became active
     let outTop = false;      // it left through the top (towards tabs / address bar) and hasn't come back
-    let outBottom = false;   // it left through the bottom
     let inFrame = null;      // it moved into this iframe (the page gets no events from inside)
     let exitX = -1, exitY = -1;
     let showT = null;
     let hideT = null;
 
-    const bottom = () => s.position === 'bottom';
     const vh = () => innerHeight;
-    const inZone = (y) => (bottom() ? y >= vh() - s.hoverZone : y <= s.hoverZone);
-    const overBarArea = (y) => (bottom() ? y >= vh() - s.barHeight : y <= s.barHeight);
-    const outAtBarEdge = () => (bottom() ? outBottom : outTop);
+    const inZone = (y) => y <= s.hoverZone;
+    const overBarArea = (y) => y <= s.barHeight;
     const clear = () => { clearTimeout(showT); clearTimeout(hideT); showT = hideT = null; };
 
     function wanted() {
@@ -77,8 +74,8 @@
     function onMove(e) {
       // The browser can send a synthetic move at the exit point (e.g. on focus changes): that is
       // not the pointer coming back into the page.
-      if ((outTop || outBottom) && e.clientX === exitX && e.clientY === exitY) return;
-      seen = true; outTop = outBottom = false; inFrame = null;
+      if (outTop && e.clientX === exitX && e.clientY === exitY) return;
+      seen = true; outTop = false; inFrame = null;
       overUI = e.target === host;
       if (e.clientY !== lastY) prevY = lastY;
       lastY = e.clientY;
@@ -111,10 +108,9 @@
       const h = vh();
       const band = Math.max(120, h * 0.3);
       outTop = exitY <= 40 || (dy < 0 && exitY < band);
-      outBottom = exitY >= h - 40 || (dy > 0 && exitY > h - band);
 
       if (s.displayMode === 'hover') {
-        if (outAtBarEdge()) showHoverNow();       // went past the edge: certainly heading there
+        if (outTop) showHoverNow();               // went past the top edge: certainly heading there
         else { clearTimeout(showT); showT = null; if (hoverShown) hideHover(); }
       }
     }
@@ -149,7 +145,7 @@
     }
 
     function onVisibility() {
-      if (document.visibilityState === 'visible') { seen = false; outTop = outBottom = false; inFrame = null; }
+      if (document.visibilityState === 'visible') { seen = false; outTop = false; inFrame = null; }
     }
 
     const onFs = () => apply();
@@ -163,7 +159,7 @@
 
     return {
       setSettings(next) {
-        const reset = next.displayMode !== s.displayMode || next.position !== s.position;
+        const reset = next.displayMode !== s.displayMode;
         s = next;
         if (reset) { clear(); pinned = false; userHidden = false; hoverShown = false; abShown = false; }
         apply();

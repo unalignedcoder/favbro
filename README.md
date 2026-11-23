@@ -24,10 +24,10 @@ FavBro's own storage.
 ## Features
 
 - Any bookmarks folder as the source of the bar.
-- Display modes: always visible, show on hover at the top edge, show when heading for the
-  address bar, hotkey only. Overlay or push-the-page-down layout.
+- Display modes: always visible, show on hover at the top edge, show when clicking the
+  address bar or another toolbar, hotkey only. Overlay or push-the-page-down layout.
 - Folders open dropdowns with nested submenus; overflow "»" menu; keyboard navigation.
-- Bar at the top or the bottom of the window (menus then open upward).
+- Items on the left or centered.
 - Its own new tab page: the bar plus a search box (browser default engine, Google, Bing, Qwant, Yandex, Claude, ChatGPT or Grok), following the system theme.
 - Native-like clicks: left = current tab, middle / Ctrl = background tab, Shift = new window,
   middle-click on a folder = open all.

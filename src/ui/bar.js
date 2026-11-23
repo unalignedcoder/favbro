@@ -173,7 +173,7 @@
     // ---------- render & overflow ----------
     function applyVars() {
       const s = S.settings;
-      wrap.className = ['wrap', 'pos-' + s.position, 'theme-' + s.theme, 'show-' + s.show, s.shadow ? 'shadow' : '', cfg.preview ? 'preview' : '']
+      wrap.className = ['wrap', 'align-' + s.align, 'theme-' + s.theme, 'show-' + s.show, s.shadow ? 'shadow' : '', cfg.preview ? 'preview' : '']
         .filter(Boolean).join(' ');
       const v = wrap.style;
       v.setProperty('--fb-h', s.barHeight + 'px');
@@ -284,7 +284,6 @@
       },
       activate,
       hoverDelay: () => S.settings.folderHoverDelay,
-      upward: () => S.settings.position === 'bottom', // bar at the bottom: menus open upward
       onChange: menuChanged,
       onTopLeftRight: (dir) => {
         const targets = openableBarEls();

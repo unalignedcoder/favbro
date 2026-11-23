@@ -37,13 +37,13 @@
     let h = r.height;
     let left, top, onLeft = false;
 
-    if (mode === 'below' || mode === 'above') {
+    if (mode === 'below') {
       left = a.left;
       if (left + w > vp.w - M) left = Math.max(M, Math.min(a.right, vp.w - M) - w);
       const below = vp.h - M - a.bottom;
       const above = a.top - M;
-      // Open on the preferred side; use the other only if it has clearly more room.
-      const up = mode === 'above' ? !(h > above && below > above && below >= 160) : (h > below && above > below && below < 160);
+      // Open downward; upward only if there is clearly more room above.
+      const up = h > below && above > below && below < 160;
       if (up) {
         if (h > above) { el.style.maxHeight = above + 'px'; h = above; }
         top = a.top - h;
@@ -51,21 +51,14 @@
         if (h > below) { el.style.maxHeight = below + 'px'; h = below; }
         top = a.bottom;
       }
-    } else if (mode === 'side' || mode === 'side-up') {
+    } else if (mode === 'side') {
       const rightX = a.right - 3;
       const leftX = a.left - w + 3;
       if (preferLeft) { onLeft = leftX >= M || rightX + w > vp.w - M; left = onLeft ? leftX : rightX; }
       else { onLeft = rightX + w > vp.w - M && leftX >= M; left = onLeft ? leftX : rightX; }
       left = Math.max(M, Math.min(left, vp.w - M - w));
-      if (mode === 'side-up') {
-        // Bar at the bottom: align the submenu's bottom with the row, growing upward.
-        top = a.bottom + 5 - h;
-        if (top < M) top = Math.min(a.top - 5, vp.h - M - h);
-        top = Math.max(M, top);
-      } else {
-        top = a.top - 5;
-        if (top + h > vp.h - M) top = Math.max(M, Math.min(a.bottom + 5 - h, vp.h - M - h));
-      }
+      top = a.top - 5;
+      if (top + h > vp.h - M) top = Math.max(M, Math.min(a.bottom + 5 - h, vp.h - M - h));
     } else { // point
       left = a.left; top = a.top;
       if (left + w > vp.w - M) left = Math.max(M, left - w);
@@ -175,8 +168,7 @@
       const e = m.entries[i];
       if (!e || e.kind !== 'folder') return;
       const row = m.rows[i];
-      const mode = ctx.upward && ctx.upward() ? 'side-up' : 'side';
-      const sub = open(m.level + 1, ctx.entriesOf(e.node), row.getBoundingClientRect(), mode, row, focusFirst, e.node.id);
+      const sub = open(m.level + 1, ctx.entriesOf(e.node), row.getBoundingClientRect(), 'side', row, focusFirst, e.node.id);
       m.rows.forEach((r) => r.classList.remove('open'));
       row.classList.add('open');
       if (focusFirst) move(sub, 1, -1);
@@ -260,7 +252,7 @@
 
     return {
       open: (entries, rect, opener, focusFirst, source) => {
-        const m = open(0, entries, rect, ctx.upward && ctx.upward() ? 'above' : 'below', opener, true, source);
+        const m = open(0, entries, rect, 'below', opener, true, source);
         if (focusFirst) move(m, 1, -1);
         return m;
       },

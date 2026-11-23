@@ -52,8 +52,7 @@
 
   // The bar is always visible here; keep the search box clear of it.
   function layoutForBar() {
-    document.body.style.paddingTop = settings.position === 'top' ? settings.barHeight + 'px' : '0';
-    document.body.style.paddingBottom = settings.position === 'bottom' ? settings.barHeight + 'px' : '0';
+    document.body.style.paddingTop = settings.barHeight + 'px';
   }
 
   async function refresh(full) {
