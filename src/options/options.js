@@ -115,6 +115,8 @@
       for (const c of box.querySelectorAll('input, button, select')) c.disabled = off;
     }
     $('#flat-color-row').hidden = settings.folderIcon !== 'flat';
+    // The preview's caption follows the bar's own alignment.
+    $('.preview-label').style.textAlign = settings.align === 'center' ? 'center' : '';
     for (const span of $$('.ico[data-icon]')) span.replaceChildren(FB.icons.make(span.dataset.icon, settings.flatColor));
   }
 

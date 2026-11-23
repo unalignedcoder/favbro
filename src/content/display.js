@@ -150,12 +150,19 @@
 
     const onFs = () => apply();
 
+    // A click anywhere in the page (outside FavBro) closes a bar that the hotkey opened.
+    function onPageDown(e) {
+      if (!pinned || e.composedPath().includes(host)) return;
+      pinned = false;
+      apply();
+    }
     document.addEventListener('mousemove', onMove, { passive: true, capture: true });
     document.addEventListener('mouseout', onOut, { passive: true, capture: true });
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('blur', onBlur);
     window.addEventListener('focus', onFocus);
     document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('pointerdown', onPageDown, { capture: true, passive: true });
 
     return {
       setSettings(next) {
@@ -199,6 +206,7 @@
         window.removeEventListener('blur', onBlur);
         window.removeEventListener('focus', onFocus);
         document.removeEventListener('fullscreenchange', onFs);
+        document.removeEventListener('pointerdown', onPageDown, { capture: true });
       },
     };
   };
