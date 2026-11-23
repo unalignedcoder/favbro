@@ -110,7 +110,7 @@
   }
   function applyPush(visible) {
     const de = document.documentElement;
-    const want = !dead && visible && settings.layout === 'push' && settings.displayMode === 'always';
+    const want = !dead && visible && settings.layout === 'push'; // in every display mode
     const prop = 'margin-top';
     if (want) {
       if (pushedProp !== prop) {
