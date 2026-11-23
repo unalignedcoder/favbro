@@ -115,10 +115,36 @@
       for (const c of box.querySelectorAll('input, button, select')) c.disabled = off;
     }
     $('#flat-color-row').hidden = settings.folderIcon !== 'flat';
+    // FavBro's own click setting is greyed out while TabItBro's is being followed.
+    const followed = !!(settings.followTabItBro && tabitbro.tabitbro);
+    $('#click-own').classList.toggle('off', followed);
+    for (const c of $$('#click-own input')) c.disabled = followed;
+    showTabItBro();
     // The preview's caption follows the bar's own alignment.
     $('.preview-label').style.textAlign = settings.align === 'center' ? 'center' : '';
     for (const span of $$('.ico[data-icon]')) span.replaceChildren(FB.icons.make(span.dataset.icon, settings.flatColor));
   }
+
+  // ---------------- TabItBro ----------------
+  let tabitbro = { checked: false, tabitbro: null };
+  function showTabItBro() {
+    const el = $('#tabitbro-status');
+    if (!el) return;
+    const tb = tabitbro.tabitbro;
+    if (tb) {
+      const how = !tb.bookmarks ? t('tbSameTab') : tb.openInBackground ? t('tbNewTabBg') : t('tbNewTabFg');
+      el.textContent = t('tbFound', how) + (settings.followTabItBro ? '' : ' ' + t('tbNotFollowing'));
+    } else {
+      el.textContent = tabitbro.checked ? t('tbNotFound') : t('tbNoWebTab');
+    }
+  }
+  async function checkTabItBro() {
+    const r = await chrome.runtime.sendMessage({ type: FB.MSG.TABITBRO }).catch(() => null);
+    tabitbro = r && r.ok && r.data ? r.data : { checked: false, tabitbro: null };
+    syncControls();
+  }
+  $('#tabitbro-check').addEventListener('click', checkTabItBro);
+  window.addEventListener('focus', checkTabItBro);
 
   // ---------------- folder picker ----------------
   const picker = FB.createPicker($('#picker'), (id) => save('folderId', id));
@@ -375,5 +401,6 @@
   await showCustomIcon();
   await showHotkey();
   await refreshAll(true);
+  checkTabItBro();
   send({ type: 'fb:validate' }); // count separators lost while FavBro was disabled
 })();

@@ -18,7 +18,7 @@ importScripts(
   const CONTENT_FILES = [
     'src/shared/defaults.js', 'src/shared/i18n.js', 'src/shared/msg.js', 'src/shared/icons.js',
     'src/ui/styles.js', 'src/ui/menu.js', 'src/ui/ctxmenu.js', 'src/ui/dialogs.js', 'src/ui/dnd.js', 'src/ui/bar.js',
-    'src/content/display.js', 'src/content/content.js',
+    'src/content/display.js', 'src/content/tabitbro.js', 'src/content/content.js',
   ];
 
   // ---------- tree cache ----------
@@ -107,6 +107,7 @@ importScripts(
         }
         case 'fb:openOptions': return void chrome.runtime.openOptionsPage();
         case MSG.CHECK_TABS: return checkTabs(!!msg.inject);
+        case MSG.TABITBRO: return askTabItBro();
         default: return undefined;
       }
     };
@@ -156,6 +157,20 @@ importScripts(
       out.push(Object.assign({ id: t.id, url: t.url, web: true }, st || { running: false }));
     }
     return out;
+  }
+
+  /** TabItBro only answers inside web pages: ask FavBro's content script in a web tab. */
+  async function askTabItBro() {
+    const tabs = (await chrome.tabs.query({})).filter((t) => /^https?:/i.test(t.url || ''));
+    tabs.sort((a, b) => Number(b.active) - Number(a.active));
+    for (const t of tabs.slice(0, 5)) {
+      const r = await Promise.race([
+        chrome.tabs.sendMessage(t.id, { type: MSG.TABITBRO }, { frameId: 0 }).catch(() => null),
+        new Promise((res) => setTimeout(() => res(null), 800)),
+      ]);
+      if (r) return { checked: true, tabitbro: r.tabitbro || null };
+    }
+    return { checked: false, tabitbro: null }; // no web tab with FavBro running
   }
 
   // ---------- hotkey ----------

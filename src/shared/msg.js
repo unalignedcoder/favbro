@@ -16,6 +16,7 @@
     TOGGLE: 'fb:toggle',                 // sw -> cs
     PING: 'fb:ping',                     // sw -> cs : status for the options page diagnostics
     CHECK_TABS: 'fb:checkTabs',          // options -> sw : ping all tabs
+    TABITBRO: 'fb:tabitbro',             // options -> sw -> cs : what does TabItBro answer in a web page?
     REPLACE_EVENT: 'favbro:replace',     // DOM event: a newer instance asks older ones to leave
   };
 

@@ -8,7 +8,8 @@
     if (!url || FB.isScriptUrl(url)) return;
     if (where === 'window') return chrome.windows.create({ url });
     if (where === 'current' && tab && tab.id != null) return chrome.tabs.update(tab.id, { url });
-    const props = { url, active: false };
+    // 'tab' = new tab in front, 'tab-bg' / 'background' = new tab behind; next to the current tab.
+    const props = { url, active: where === 'tab' };
     if (tab && tab.id != null) Object.assign(props, { index: tab.index + 1, openerTabId: tab.id, windowId: tab.windowId });
     return chrome.tabs.create(props);
   };

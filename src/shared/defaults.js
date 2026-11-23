@@ -26,6 +26,9 @@
     folderHoverDelay: 250,     // ms
     openAllConfirm: 10,        // confirm "open all" above this many bookmarks (0 = always ask)
     allowEdit: true,           // edit / rename / delete / new folder / drag and drop from the bar
+    clickTarget: 'current',    // current | newtab : where a plain click opens a bookmark
+    newTabBackground: false,   // with clickTarget newtab: open it in the background
+    followTabItBro: true,      // use TabItBro's "Bookmarks" / "Open in background" settings when it answers
     densityPreset: 'normal',   // compact | normal | comfortable | custom
     spacing: 4,                // px between items (bar) / horizontal padding (menus)
     barHeight: 30,
@@ -58,6 +61,7 @@
     align: ['left', 'center'],
     searchEngine: Object.keys(FB.SEARCH_ENGINES),
     displayMode: ['always', 'hover', 'addressbar', 'hotkey'],
+    clickTarget: ['current', 'newtab'],
     layout: ['overlay', 'push'],
     folderOpen: ['click', 'hover'],
     densityPreset: ['compact', 'normal', 'comfortable', 'custom'],
@@ -93,6 +97,17 @@
   };
 
   FB.RANGES = RANGES;
+
+  /**
+   * Where a plain click on a bookmark opens it: 'current' | 'tab' | 'tab-bg'.
+   * tabitbro = {bookmarks, openInBackground} from TabItBro, or null when it didn't answer.
+   */
+  FB.clickTarget = function (s, tabitbro) {
+    const follow = !!(s.followTabItBro && tabitbro && typeof tabitbro.bookmarks === 'boolean');
+    const newTab = follow ? tabitbro.bookmarks : s.clickTarget === 'newtab';
+    const background = follow ? !!tabitbro.openInBackground : !!s.newTabBackground;
+    return newTab ? (background ? 'tab-bg' : 'tab') : 'current';
+  };
   FB.ENUMS = ENUMS;
 
   // folderId is a bookmark id, which differs between devices, so it lives in storage.local.

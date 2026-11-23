@@ -33,6 +33,8 @@ editing can be switched off in the options.
 - Edit bookmarks from the bar: right-click › Edit / Rename / Delete / New folder / Add this page here;
   drag and drop to reorder or move into folders (separators too). Undo for the last 10 changes per browser session
   (right-click › Undo, the Undo button in the message, or Ctrl+Z while the bar has focus).
+- A click opens a bookmark in the same tab or in a new tab (in front or in the background), your choice;
+  with [TabItBro](https://github.com/unalignedcoder/tabitbro) installed, FavBro can follow its "Bookmarks" setting.
 - Native-like clicks: left = current tab, middle / Ctrl = background tab, Shift = new window,
   middle-click on a folder = open all.
 - Separators (right-click → Insert separator before / after), kept in place when bookmarks
@@ -68,6 +70,16 @@ editing can be switched off in the options.
 - **Settings sync**: settings are kept in `storage.sync`, so they follow your browser sync. The chosen
   folder and the separators are per device (bookmark IDs differ between devices).
 - **Options › Diagnostics** can dump the raw bookmarks tree as the browser exposes it to extensions.
+
+## Working with TabItBro
+
+Extensions can't read each other's settings, and messaging between them needs extension IDs that
+change with every install. FavBro and TabItBro both run a script in web pages, so they talk through
+the page with two DOM events: FavBro dispatches `tabitbro:query` on `document` and TabItBro answers,
+in the same call, with `tabitbro:settings` whose `detail` is a JSON string
+`{"v":1,"bookmarks":true,"openInBackground":false}`. FavBro asks at click time, so changes in TabItBro
+apply at once. A web page can send the query too (and learn those two settings) or fake an answer;
+the worst it can do is make a bookmark open in a new tab instead of the same one, or the reverse.
 
 ## Development
 

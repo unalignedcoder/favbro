@@ -95,7 +95,8 @@
     root, host, preview: false,
     faviconUrl: (url) => faviconBase + '?pageUrl=' + encodeURIComponent(url) + '&size=' + favSize,
     actions: {
-      open: (url, where) => send({ type: MSG.OPEN, url, where }),
+      // A plain click follows FavBro's / TabItBro's new-tab setting (asked at click time).
+      open: (url, where) => send({ type: MSG.OPEN, url, where: where === 'current' ? FB.clickTarget(settings, FB.queryTabItBro()) : where }),
       openAll: (folderId) => send({ type: MSG.OPEN_ALL, folderId }),
       sepAdd: (folderId, afterId) => send({ type: MSG.SEP_ADD, folderId, afterId }),
       sepDelete: (id) => send({ type: MSG.SEP_DELETE, id }),
@@ -177,6 +178,7 @@
     if (dead || !msg) return undefined;
     if (msg.type === MSG.BOOKMARKS_CHANGED) guarded(async () => bar.update({ tree: await loadTree() }));
     else if (msg.type === MSG.TOGGLE) display.toggle();
+    else if (msg.type === MSG.TABITBRO) sendResponse({ tabitbro: FB.queryTabItBro() });
     else if (msg.type === MSG.PING) {
       sendResponse({ running: true, visible: display.isVisible(), mode: settings.displayMode, treeLoaded, error: lastError });
     }

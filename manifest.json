@@ -44,6 +44,7 @@
         "src/ui/dnd.js",
         "src/ui/bar.js",
         "src/content/display.js",
+        "src/content/tabitbro.js",
         "src/content/content.js"
       ]
     }

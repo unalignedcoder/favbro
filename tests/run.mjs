@@ -244,6 +244,20 @@ await test('Vivaldi native separator detection', async () => {
   assert.equal(FB.isNativeSeparator({ title: 'Folder' }), false);
 });
 
+await test('click target: own setting, following TabItBro, TabItBro absent', async () => {
+  const { chrome } = makeChrome([]);
+  const FB = load(chrome, SW_FILES);
+  const s = (o) => FB.migrate(o);
+  assert.equal(FB.clickTarget(s({}), null), 'current');
+  assert.equal(FB.clickTarget(s({ clickTarget: 'newtab' }), null), 'tab');
+  assert.equal(FB.clickTarget(s({ clickTarget: 'newtab', newTabBackground: true }), null), 'tab-bg');
+  // TabItBro answers and is followed: its values win
+  assert.equal(FB.clickTarget(s({ clickTarget: 'newtab' }), { bookmarks: false, openInBackground: true }), 'current');
+  assert.equal(FB.clickTarget(s({}), { bookmarks: true, openInBackground: false }), 'tab');
+  assert.equal(FB.clickTarget(s({}), { bookmarks: true, openInBackground: true }), 'tab-bg');
+  // not followed: own setting
+  assert.equal(FB.clickTarget(s({ followTabItBro: false }), { bookmarks: true, openInBackground: true }), 'current');
+});
 console.log('backup');
 
 const TREE_SPEC = () => [

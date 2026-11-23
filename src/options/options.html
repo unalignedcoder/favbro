@@ -104,6 +104,15 @@
       </div>
       <label class="slider"><span data-i18n="optHoverDelay"></span> <input type="range" data-key="folderHoverDelay" min="0" max="1000" step="25"> <output></output> ms</label>
       <label class="slider"><span data-i18n="optOpenAllConfirm"></span> <input type="range" data-key="openAllConfirm" min="0" max="50"> <output></output> <span data-i18n="unitBookmarks"></span></label>
+      <h3 data-i18n="optClickTitle"></h3>
+      <div class="sub" id="click-own">
+        <label class="check"><input type="radio" name="clickTarget" value="current"> <span data-i18n="optClickCurrent"></span></label>
+        <label class="check"><input type="radio" name="clickTarget" value="newtab"> <span data-i18n="optClickNewTab"></span></label>
+        <label class="check"><input type="checkbox" data-key="newTabBackground"> <span data-i18n="optNewTabBg"></span></label>
+      </div>
+      <label class="check"><input type="checkbox" data-key="followTabItBro"> <span data-i18n="optFollowTabItBro"></span></label>
+      <p class="hint"><span id="tabitbro-status"></span>
+        <button type="button" id="tabitbro-check" data-i18n="optTabItBroCheck"></button></p>
       <p class="hint" data-i18n="optClicksHint"></p>
       <label class="check"><input type="checkbox" data-key="allowEdit"> <span data-i18n="optAllowEdit"></span></label>
       <p class="hint" data-i18n="optAllowEditHint"></p>
