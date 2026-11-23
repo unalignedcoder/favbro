@@ -19,6 +19,8 @@ FavBro does not store the addresses or titles of your bookmarks.
 so the separators can be rebuilt on another device. These hashes are created only when you export, and only in
 the file you save. FavBro does not upload the file anywhere.
 
+**New tab page search.** FavBro's new tab page has a search box. When you submit a search, your browser opens the search engine you chose in FavBro's options (or your browser's default engine) with your text, exactly like visiting that site yourself. FavBro does not see, store or forward your searches.
+
 **What FavBro sends.** Nothing. FavBro makes no network requests of any kind: no analytics, no tracking, no remote
 code, no external fonts or icons. Nothing is sent to the developer or to any third party.
 

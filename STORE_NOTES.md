@@ -4,7 +4,11 @@ Justifications for the Chrome Web Store and Microsoft Edge Add-ons dashboards.
 
 ## Single purpose
 
-FavBro shows a bookmarks folder chosen by the user as a customizable bar, with separators, at the top of web pages.
+FavBro shows a bookmarks folder chosen by the user as a customizable bar, with separators, at the top or bottom of web pages and on its new tab page.
+
+## New tab page
+
+FavBro replaces the new tab page with its own: the user's bookmarks bar and a search box. Searches go only to the engine the user picked (or the browser's default) when the user submits them.
 
 ## Permissions
 
@@ -14,6 +18,7 @@ FavBro shows a bookmarks folder chosen by the user as a customizable bar, with s
 | `storage` | Needed to save the user's settings and FavBro's own separator positions (stored as bookmark IDs) in the browser's extension storage. |
 | `favicon` | Needed to show each bookmark's site icon from the browser's own favicon cache, without any network request. |
 | `scripting` | Needed to draw the bar in tabs that were already open when FavBro is installed or updated, so they don't have to be reloaded. |
+| `search` | Needed so the search box on FavBro's new tab page can search with the user's default search engine. |
 | Host access to all sites (`<all_urls>`) | Needed to draw the bar on every page the user visits; FavBro does not read or collect page content. |
 
 ## Remote code

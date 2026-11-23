@@ -27,6 +27,8 @@ FavBro's own storage.
 - Display modes: always visible, show on hover at the top edge, show when heading for the
   address bar, hotkey only. Overlay or push-the-page-down layout.
 - Folders open dropdowns with nested submenus; overflow "»" menu; keyboard navigation.
+- Bar at the top or the bottom of the window (menus then open upward).
+- Its own new tab page: the bar plus a search box (browser default engine, Google, Bing, Qwant, Yandex, Claude, ChatGPT or Grok), following the system theme.
 - Native-like clicks: left = current tab, middle / Ctrl = background tab, Shift = new window,
   middle-click on a folder = open all.
 - Separators (right-click → Insert separator before / after), kept in place when bookmarks
@@ -40,12 +42,12 @@ FavBro's own storage.
 
 - No bar on browser pages (`edge://`, `chrome://`, `vivaldi://`), the extension stores, or
   the built-in PDF viewer: extensions can't run there.
-- The new tab page is not replaced (by design).
+- FavBro's new tab page replaces the browser's while FavBro is enabled; it can't be switched off from the options (disable FavBro to get the browser's page back). The browser keeps the cursor in the address bar there, so the search box isn't focused automatically.
 - Separators don't sync automatically between devices (bookmark IDs differ per device). Use
   export / import.
 - Bookmark changes made while FavBro is disabled can't be tracked, so separators next to items
   changed in the meantime may be dropped (import a backup to rebuild them).
-- "Show when heading for the address bar" is a heuristic: extensions can't detect address-bar
+- "Show when clicking the address bar or another toolbar" is a heuristic: extensions can't detect address-bar
   focus, and Ctrl+L / Alt+D / F6 can't be detected.
 - Push mode can overlap or disturb sites with fixed headers.
 - `javascript:` bookmarklets can't be run by an extension (Manifest V3); they are shown

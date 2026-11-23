@@ -33,21 +33,27 @@
     <!-- ===================== Display ===================== -->
     <section id="sec-display">
       <h2>Display</h2>
+      <h3>Position</h3>
+      <div class="radios inline">
+        <label><input type="radio" name="position" value="top"> Top of the window</label>
+        <label><input type="radio" name="position" value="bottom"> Bottom of the window (menus open upward)</label>
+      </div>
+      <h3>When to show the bar</h3>
       <div class="choices">
         <div class="choice">
           <label class="choice-head"><input type="radio" name="displayMode" value="always"> Always visible</label>
           <div class="sub" data-mode="always">
             <label class="check"><input type="radio" name="layout" value="overlay"> Overlay — the bar floats over the page</label>
-            <label class="check"><input type="radio" name="layout" value="push"> Push the page down</label>
-            <p class="hint">Pushing can disturb sites with fixed headers, which may end up under the bar.</p>
+            <label class="check"><input type="radio" name="layout" value="push"> Make room for the bar (push the page)</label>
+            <p class="hint">Pushing can disturb sites with fixed headers or footers, which may end up under the bar.</p>
           </div>
         </div>
 
         <div class="choice">
-          <label class="choice-head"><input type="radio" name="displayMode" value="hover"> Show on hover at the top edge</label>
+          <label class="choice-head"><input type="radio" name="displayMode" value="hover"> Show on hover at the edge</label>
           <div class="sub" data-mode="hover">
-            <p class="hint">The bar appears when the mouse rests in a thin zone at the top of the page, without leaving it.
-              Moving quickly up and out of the page doesn't trigger it.</p>
+            <p class="hint">The bar appears when the mouse reaches the edge of the page where the bar sits (a thin trigger zone),
+              or leaves the page through that edge. It hides when the mouse moves away from it.</p>
             <label class="slider">Trigger zone height <input type="range" data-key="hoverZone" min="1" max="60"> <output></output> px</label>
             <label class="slider">Show delay <input type="range" data-key="hoverShowDelay" min="0" max="1500" step="50"> <output></output> ms</label>
             <label class="slider">Hide delay <input type="range" data-key="hoverHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
@@ -55,14 +61,13 @@
         </div>
 
         <div class="choice">
-          <label class="choice-head"><input type="radio" name="displayMode" value="addressbar"> Show when heading for the address bar</label>
+          <label class="choice-head"><input type="radio" name="displayMode" value="addressbar"> Show when clicking the address bar or another toolbar at the top</label>
           <div class="sub" data-mode="addressbar">
-            <p class="hint">The bar appears as soon as the mouse leaves the page through its top edge, towards the tabs and the address bar.</p>
-            <label class="check"><input type="checkbox" data-key="abRequireBlur"> Wait until I click up there (address bar, toolbar or tabs)</label>
             <label class="slider">Hide delay <input type="range" data-key="abHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
-            <p class="hint">A heuristic: extensions can't see the address bar itself, only that the mouse left the page upward and the
-              page then lost focus. So Ctrl+L, Alt+D and F6 can't trigger it — use the hotkey for that. The bar hides again when
-              the mouse comes back into the page (and leaves the bar) or when you click back into the page.</p>
+            <p class="hint">The bar appears when you click in the address bar, the tab strip or a toolbar button. It hides again when the
+              mouse comes back into the page (and leaves the bar) or when you click back into the page.
+              A heuristic: extensions can't see the address bar itself, only that the page lost focus while the mouse was above it.
+              Keyboard shortcuts such as Ctrl+L, Alt+D and F6 can't be detected — use the hotkey for those.</p>
           </div>
         </div>
 
@@ -78,6 +83,27 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ===================== New tab page ===================== -->
+    <section id="sec-newtab">
+      <h2>New tab page</h2>
+      <p class="hint">FavBro's new tab page shows the bar (always visible) and a search box, in your system's light or dark theme.
+        Searching only sends your text to the engine below, like a normal visit to that site; FavBro itself sends nothing.</p>
+      <h3>Search with</h3>
+      <div class="radios inline" id="engines">
+        <label><input type="radio" name="searchEngine" value="default"> Browser default</label>
+        <label><input type="radio" name="searchEngine" value="google"> Google</label>
+        <label><input type="radio" name="searchEngine" value="bing"> Bing</label>
+        <label><input type="radio" name="searchEngine" value="qwant"> Qwant</label>
+        <label><input type="radio" name="searchEngine" value="yandex"> Yandex</label>
+        <label><input type="radio" name="searchEngine" value="claude"> Claude</label>
+        <label><input type="radio" name="searchEngine" value="chatgpt"> ChatGPT</label>
+        <label><input type="radio" name="searchEngine" value="grok"> Grok</label>
+      </div>
+      <p class="hint">"Browser default" uses the search engine set in your browser's settings. Claude, ChatGPT and Grok open with
+        your text filled in; some may still need Enter. An extension's new tab page can't be switched off from its options:
+        to get the browser's own page back, disable FavBro.</p>
     </section>
 
     <!-- ===================== Folders & menus ===================== -->
@@ -162,7 +188,7 @@
       <h2>Known limitations</h2>
       <ul>
         <li>No bar on browser pages (<code>edge://</code>, <code>chrome://</code>, <code>vivaldi://</code>), the extension stores, or the built-in PDF viewer — extensions can't run there.</li>
-        <li>The new tab page is not replaced (by design).</li>
+        <li>On the new tab page the browser keeps the cursor in the address bar, so the search box isn't focused automatically.</li>
         <li>Separators don't sync automatically between devices: use export / import.</li>
         <li>Bookmark changes made while FavBro is disabled can't be tracked, so separators next to items changed in the meantime may be dropped.</li>
         <li>"Show when heading for the address bar" is a heuristic; keyboard focus of the address bar can't be detected.</li>

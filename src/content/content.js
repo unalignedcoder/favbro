@@ -100,22 +100,30 @@
 
   // ---------- push mode ----------
   let settings = FB.migrate({});
-  let pushed = false;
-  let savedMargin = null;
+  // Top: margin above the page. Bottom: padding below it, so the end of the page can be scrolled
+  // out from under the bar.
+  let pushedProp = null;
+  let saved = null;
+  function restorePush(de) {
+    if (!pushedProp) return;
+    if (saved && saved[0]) de.style.setProperty(pushedProp, saved[0], saved[1]);
+    else de.style.removeProperty(pushedProp);
+    pushedProp = null;
+  }
   function applyPush(visible) {
     const de = document.documentElement;
     const want = !dead && visible && settings.layout === 'push' && settings.displayMode === 'always';
+    const prop = settings.position === 'bottom' ? 'padding-bottom' : 'margin-top';
     if (want) {
-      if (!pushed) {
-        savedMargin = [de.style.getPropertyValue('margin-top'), de.style.getPropertyPriority('margin-top')];
-        pushed = true;
+      if (pushedProp !== prop) {
+        restorePush(de);
+        saved = [de.style.getPropertyValue(prop), de.style.getPropertyPriority(prop)];
+        pushedProp = prop;
       }
       // CSSOM (not a <style> element), so strict page CSPs don't block it.
-      de.style.setProperty('margin-top', settings.barHeight + 'px', 'important');
-    } else if (pushed) {
-      pushed = false;
-      if (savedMargin && savedMargin[0]) de.style.setProperty('margin-top', savedMargin[0], savedMargin[1]);
-      else de.style.removeProperty('margin-top');
+      de.style.setProperty(prop, settings.barHeight + 'px', 'important');
+    } else {
+      restorePush(de);
     }
   }
 

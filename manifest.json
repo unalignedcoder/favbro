@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FavBro",
   "short_name": "FavBro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A customizable favorites bar with separators, drawn on every page from a bookmarks folder you choose.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -18,7 +18,10 @@
       "32": "icons/icon32.png"
     }
   },
-  "permissions": ["bookmarks", "storage", "favicon", "scripting"],
+  "permissions": ["bookmarks", "storage", "favicon", "scripting", "search"],
+  "chrome_url_overrides": {
+    "newtab": "src/newtab/newtab.html"
+  },
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "src/background/sw.js"

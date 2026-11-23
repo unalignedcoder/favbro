@@ -15,13 +15,14 @@
   FB.DEFAULTS = {
     schemaVersion: FB.SCHEMA_VERSION,
     folderId: null,            // null = native bookmarks/favorites bar root
-    displayMode: 'always',     // always | hover | addressbar | hotkey
+    position: 'top',           // top | bottom (edge of the window the bar sits on)
+    displayMode: 'always',     // always | hover | addressbar (= on a click in the toolbar) | hotkey
     layout: 'overlay',         // overlay | push
-    hoverZone: 6,              // px from the top edge
+    hoverZone: 8,              // px from the bar's edge
     hoverShowDelay: 150,       // ms
     hoverHideDelay: 600,       // ms
-    abRequireBlur: false,      // addressbar mode: require window blur after leaving through the top
     abHideDelay: 400,          // ms
+    searchEngine: 'default',   // new tab page: default (browser's) | google | qwant | yandex | bing | claude | chatgpt | grok
     folderOpen: 'click',       // click | hover
     folderHoverDelay: 250,     // ms
     openAllConfirm: 10,        // confirm "open all" above this many bookmarks (0 = always ask)
@@ -39,7 +40,22 @@
     shadow: true,
   };
 
+  // New tab page search engines. %s = the encoded query. "default" uses chrome.search (the
+  // browser's own default engine).
+  FB.SEARCH_ENGINES = {
+    default: { name: 'Browser default' },
+    google: { name: 'Google', url: 'https://www.google.com/search?q=%s' },
+    bing: { name: 'Bing', url: 'https://www.bing.com/search?q=%s' },
+    qwant: { name: 'Qwant', url: 'https://www.qwant.com/?q=%s' },
+    yandex: { name: 'Yandex', url: 'https://yandex.com/search/?text=%s' },
+    claude: { name: 'Claude', url: 'https://claude.ai/new?q=%s' },
+    chatgpt: { name: 'ChatGPT', url: 'https://chatgpt.com/?q=%s' },
+    grok: { name: 'Grok', url: 'https://grok.com/?q=%s' },
+  };
+
   const ENUMS = {
+    position: ['top', 'bottom'],
+    searchEngine: Object.keys(FB.SEARCH_ENGINES),
     displayMode: ['always', 'hover', 'addressbar', 'hotkey'],
     layout: ['overlay', 'push'],
     folderOpen: ['click', 'hover'],
