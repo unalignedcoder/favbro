@@ -102,12 +102,40 @@ importScripts(
           return void (await FB.sepImport(items, msg.mode === 'replace' ? 'replace' : 'merge'));
         }
         case 'fb:openOptions': return void chrome.runtime.openOptionsPage();
+        case MSG.CHECK_TABS: return checkTabs(!!msg.inject);
         default: return undefined;
       }
     };
     run().then((r) => reply({ ok: true, data: r }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
     return true;
   });
+
+  // ---------- diagnostics: is the content script alive in each tab? ----------
+  const isWebUrl = (u) => /^(https?|file):/i.test(u || '');
+
+  function ping(tabId) {
+    return Promise.race([
+      chrome.tabs.sendMessage(tabId, { type: MSG.PING }, { frameId: 0 }).catch((e) => ({ running: false, why: String(e.message || e) })),
+      new Promise((r) => setTimeout(() => r({ running: false, why: 'timeout' }), 1500)),
+    ]);
+  }
+
+  async function checkTabs(inject) {
+    const tabs = await chrome.tabs.query({});
+    const out = [];
+    for (const t of tabs) {
+      if (!isWebUrl(t.url)) { out.push({ id: t.id, url: t.url || '', web: false }); continue; }
+      let st = await ping(t.id);
+      if ((!st || !st.running) && inject) {
+        try {
+          await chrome.scripting.executeScript({ target: { tabId: t.id }, files: CONTENT_FILES });
+          st = await ping(t.id);
+        } catch (e) { st = { running: false, why: String(e.message || e) }; }
+      }
+      out.push(Object.assign({ id: t.id, url: t.url, web: true }, st || { running: false }));
+    }
+    return out;
+  }
 
   // ---------- hotkey ----------
   chrome.commands.onCommand.addListener(async (command, tab) => {
@@ -122,7 +150,7 @@ importScripts(
     if (details.reason === 'install') chrome.runtime.openOptionsPage();
     const tabs = await chrome.tabs.query({});
     for (const t of tabs) {
-      if (!t.url || !/^(https?|file):/i.test(t.url)) continue;
+      if (!isWebUrl(t.url)) continue;
       chrome.scripting.executeScript({ target: { tabId: t.id }, files: CONTENT_FILES }).catch(() => {});
     }
   });

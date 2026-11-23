@@ -184,9 +184,11 @@
       v.setProperty('--fb-a', String(s.bgOpacity / 100));
     }
 
-    function render() {
+    /** keepMenus: rebuild open menus in place instead of closing them (data-only changes). */
+    function render(keepMenus) {
       if (destroyed) return;
-      closeMenus();
+      const refreshMenus = keepMenus && menus.isOpen();
+      if (!refreshMenus) closeMenus();
       applyVars();
       items.textContent = '';
       barEntries = S.tree ? entriesFor(S.tree) : [];
@@ -200,6 +202,24 @@
         items.append(...barEls);
       }
       layout();
+      if (refreshMenus) {
+        menus.refresh(menuEntries, (source) => {
+          if (source === MORE) return more.classList.contains('hide') ? null : more;
+          const i = barEntries.findIndex((e, k) => k < cut && e.kind === 'folder' && e.node.id === source);
+          return i >= 0 ? barEls[i] : null;
+        });
+        lastOpener = menus.opener() || lastOpener;
+      }
+    }
+
+    const MORE = '»more';
+    /** Entries of an open menu by its source (a folder id, or the overflow menu). */
+    function menuEntries(source) {
+      if (source === MORE) return barEntries.slice(cut);
+      const f = S.folders.get(source);
+      if (!f) return null;
+      const list = entriesFor(f);
+      return list.length ? list : [{ kind: 'empty', folderId: f.id }];
     }
 
     function layout() {
@@ -302,15 +322,15 @@
     function openBarMenu(t, focusFirst) {
       clearTimeout(hoverTimer);
       if (!root.activeElement) savedFocus = document.activeElement;
-      let entries;
-      if (t === more) entries = barEntries.slice(cut);
+      let source;
+      if (t === more) source = MORE;
       else {
         const e = rowEntry.get(t);
         if (!e || e.kind !== 'folder') return;
-        entries = entriesFor(e.node);
+        source = e.node.id;
       }
       lastOpener = t;
-      menus.open(entries, t.getBoundingClientRect(), t, focusFirst);
+      menus.open(menuEntries(source) || [], t.getBoundingClientRect(), t, focusFirst, source);
     }
 
     function closeMenus() {
@@ -451,7 +471,7 @@
         if ('separators' in p) S.seps = Array.isArray(p.separators) ? p.separators : [];
         if ('customIcon' in p) S.bitmap = await UI.decodeCustomIcon(p.customIcon);
         indexData();
-        render();
+        render(!('settings' in p) && !('customIcon' in p));
       },
       setVisible(v) {
         bar.classList.toggle('hidden', !v);

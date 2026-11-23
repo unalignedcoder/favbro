@@ -11,6 +11,8 @@
     SEP_ADD: 'fb:sepAdd',                // cs -> sw : {folderId, afterId}
     SEP_DELETE: 'fb:sepDelete',          // cs -> sw : {id}
     TOGGLE: 'fb:toggle',                 // sw -> cs
+    PING: 'fb:ping',                     // sw -> cs : status for the options page diagnostics
+    CHECK_TABS: 'fb:checkTabs',          // options -> sw : ping all tabs
     REPLACE_EVENT: 'favbro:replace',     // DOM event: a newer instance asks older ones to leave
   };
 

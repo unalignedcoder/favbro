@@ -3,9 +3,10 @@
   'use strict';
   const FB = globalThis.FavBro;
   if (!FB || window.top !== window) return;
-  if (globalThis.__favbroActive) return; // already running in this world
-  globalThis.__favbroActive = true;
   if (!(document.documentElement instanceof HTMLElement)) return; // XML / SVG documents
+  // No "already running" flag: after an extension reload the browser may reuse this script
+  // world, and a stale flag would keep the bar from ever appearing. Older/duplicate instances
+  // are removed through the replace event below instead.
 
   const MSG = FB.MSG;
   const L = FB.LOCAL;
@@ -47,14 +48,29 @@
   mo.observe(observedDe, { childList: true });
 
   // ---------- messaging ----------
-  async function send(msg) {
+  let lastError = '';
+  const note = (e) => {
+    lastError = String((e && e.message) || e);
+    console.warn('[FavBro]', lastError);
+  };
+
+  /** Message to the service worker; never hangs (gives up after `ms`). */
+  async function send(msg, ms = 8000) {
     if (!FB.contextAlive()) { teardown(); return null; }
+    let timer;
     try {
-      const r = await chrome.runtime.sendMessage(msg);
+      const r = await Promise.race([
+        chrome.runtime.sendMessage(msg),
+        new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('no answer from the background worker')), ms); }),
+      ]);
+      if (r && !r.ok) note(r.error);
       return r && r.ok ? r.data : null;
     } catch (e) {
       if (FB.isInvalidatedError(e) || !FB.contextAlive()) teardown();
+      else note(e);
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -103,35 +119,43 @@
     try { return await fn(); }
     catch (e) {
       if (FB.isInvalidatedError(e) || !FB.contextAlive()) teardown();
-      else console.warn('[FavBro]', e);
+      else note(e);
       return undefined;
     }
   }
 
+  let treeLoaded = false;
   const loadTree = async () => {
     const data = await send({ type: MSG.GET_DATA });
+    if (data) treeLoaded = true;
     return data ? data.tree : null;
   };
 
   async function loadAll() {
+    // 1) settings and separators come straight from storage: show the bar right away
     await guarded(async () => {
-      const [s, local, tree] = await Promise.all([
-        FB.getSettings(),
-        chrome.storage.local.get([L.separators, L.customIcon]),
-        loadTree(),
-      ]);
+      const [s, local] = await Promise.all([FB.getSettings(), chrome.storage.local.get([L.separators, L.customIcon])]);
       if (dead) return;
       settings = s;
-      await bar.update({ settings: s, tree, separators: local[L.separators] || [], customIcon: local[L.customIcon] || null });
+      await bar.update({ settings: s, separators: local[L.separators] || [], customIcon: local[L.customIcon] || null });
       display.setSettings(s);
       applyPush(display.isVisible());
     });
+    // 2) bookmarks come from the background worker
+    await guarded(async () => {
+      const tree = await loadTree();
+      if (!dead && tree) await bar.update({ tree });
+    });
   }
 
-  const onMessage = (msg) => {
-    if (dead || !msg) return;
+  const onMessage = (msg, sender, sendResponse) => {
+    if (dead || !msg) return undefined;
     if (msg.type === MSG.BOOKMARKS_CHANGED) guarded(async () => bar.update({ tree: await loadTree() }));
     else if (msg.type === MSG.TOGGLE) display.toggle();
+    else if (msg.type === MSG.PING) {
+      sendResponse({ running: true, visible: display.isVisible(), mode: settings.displayMode, treeLoaded, error: lastError });
+    }
+    return undefined;
   };
 
   const onStorage = (changes, area) => {
@@ -179,7 +203,6 @@
       chrome.runtime.onMessage.removeListener(onMessage);
       chrome.storage.onChanged.removeListener(onStorage);
     } catch (e) { /* context already gone */ }
-    globalThis.__favbroActive = false;
   }
 
   loadAll();

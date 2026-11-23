@@ -33,13 +33,17 @@
 
   let resolved = await FB.resolveFolder(settings.folderId);
 
-  async function refreshPreview() {
+  /** full: also settings + custom icon (closes open preview menus); otherwise only bookmarks and
+   *  separators, so a menu where a separator was just inserted stays open. */
+  async function refreshPreview(full = true) {
     resolved = await FB.resolveFolder(settings.folderId);
     const [tree, local] = await Promise.all([
       FB.buildSubtree(resolved.id),
       chrome.storage.local.get([L.separators, L.customIcon]),
     ]);
-    await preview.update({ settings, tree, separators: local[L.separators] || [], customIcon: local[L.customIcon] || null });
+    const p = { tree, separators: local[L.separators] || [] };
+    if (full) Object.assign(p, { settings, customIcon: local[L.customIcon] || null });
+    await preview.update(p);
   }
 
   // ---------------- controls ----------------
@@ -71,10 +75,9 @@
     timers[key] = setTimeout(() => save(key, value), 400);
   }
 
-  for (const fs of $$('fieldset[data-key]')) {
-    const key = fs.dataset.key;
-    fs.addEventListener('change', (ev) => { if (ev.target.type === 'radio') save(key, ev.target.value); });
-  }
+  // Radios are bound by their name (= setting key), so groups can be nested under other choices.
+  const settingRadios = () => $$('input[type=radio]').filter((r) => r.name in FB.DEFAULTS);
+  for (const r of settingRadios()) r.addEventListener('change', () => { if (r.checked) save(r.name, r.value); });
   for (const inp of $$('input[data-key]')) {
     const key = inp.dataset.key;
     if (inp.type === 'range') {
@@ -90,10 +93,7 @@
   }
 
   function syncControls() {
-    for (const fs of $$('fieldset[data-key]')) {
-      const v = settings[fs.dataset.key];
-      for (const r of fs.querySelectorAll('input[type=radio]')) r.checked = r.value === v;
-    }
+    for (const r of settingRadios()) r.checked = r.value === settings[r.name];
     for (const inp of $$('input[data-key]')) {
       const v = settings[inp.dataset.key];
       if (inp.type === 'checkbox') inp.checked = !!v;
@@ -102,7 +102,12 @@
         inp.parentElement.querySelector('output').textContent = inp.value;
       } else if (document.activeElement !== inp) inp.value = v;
     }
-    for (const box of $$('.mode-opts')) box.hidden = box.dataset.mode !== settings.displayMode;
+    // Options of the display modes that aren't selected stay visible but disabled.
+    for (const box of $$('.sub[data-mode]')) {
+      const off = box.dataset.mode !== settings.displayMode && !('alwaysEnabled' in box.dataset);
+      box.classList.toggle('off', off);
+      for (const c of box.querySelectorAll('input, button, select')) c.disabled = off;
+    }
     $('#flat-color-row').hidden = settings.folderIcon !== 'flat';
     for (const span of $$('.ico[data-icon]')) span.replaceChildren(FB.icons.make(span.dataset.icon, settings.flatColor));
   }
@@ -286,7 +291,7 @@
       notice(parts.join(' ') || 'Nothing imported.', { kind: 'info' });
       settings = await FB.getSettings();
       syncControls();
-      await refreshAll();
+      await refreshAll(true);
     } catch (e) {
       notice('Import failed: ' + e.message, { kind: 'info' });
     }
@@ -300,9 +305,33 @@
     ta.classList.add('shown');
   });
 
+  async function tabReport(inject) {
+    const out = $('#tab-report');
+    out.textContent = inject ? 'Starting…' : 'Checking…';
+    const r = await chrome.runtime.sendMessage({ type: FB.MSG.CHECK_TABS, inject }).catch((e) => ({ ok: false, error: e.message }));
+    if (!r || !r.ok) { out.textContent = 'The background worker did not answer: ' + ((r && r.error) || 'unknown error'); return; }
+    const host = (u) => { try { const x = new URL(u); return x.protocol === 'file:' ? u : x.host; } catch (e) { return u; } };
+    const web = r.data.filter((t) => t.web);
+    const ok = web.filter((t) => t.running);
+    const lines = [`FavBro is running in ${ok.length} of ${web.length} web tab(s).`, ''];
+    for (const t of web) {
+      if (t.running) {
+        lines.push(`✔ ${host(t.url)} — ${t.visible ? 'bar visible' : 'bar hidden'} (${t.mode})` +
+          (t.treeLoaded ? '' : ', bookmarks not loaded') + (t.error ? ` — last error: ${t.error}` : ''));
+      } else {
+        lines.push(`✘ ${host(t.url)} — not running${t.why && t.why !== 'timeout' ? ' (' + t.why + ')' : ''}`);
+      }
+    }
+    const other = r.data.length - web.length;
+    if (other) lines.push('', `${other} other tab(s) are browser or store pages, where extensions can't run.`);
+    out.textContent = lines.join('\n');
+  }
+  $('#check-tabs').addEventListener('click', () => tabReport(false));
+  $('#inject-tabs').addEventListener('click', () => tabReport(true));
+
   // ---------------- live updates ----------------
-  async function refreshAll() {
-    await refreshPreview();
+  async function refreshAll(full = false) {
+    await refreshPreview(full);
     await picker.render(resolved.id);
     await refreshNotices();
   }
@@ -318,7 +347,7 @@
       if ('folderId' in changes) await refreshAll(); else refreshPreview();
     }
     if (area === 'local' && (L.separators in changes || L.dropped in changes || L.customIcon in changes)) {
-      refreshPreview();
+      refreshPreview(L.customIcon in changes);
       refreshNotices();
       if (L.customIcon in changes) showCustomIcon();
     }
@@ -328,6 +357,6 @@
   syncControls();
   await showCustomIcon();
   await showHotkey();
-  await refreshAll();
+  await refreshAll(true);
   send({ type: 'fb:validate' }); // count separators lost while FavBro was disabled
 })();

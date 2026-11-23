@@ -77,7 +77,7 @@
 
     const isSel = (e) => e && SELECTABLE.has(e.kind) && !e.disabled;
 
-    function open(level, entries, anchorRect, mode, opener, focus) {
+    function open(level, entries, anchorRect, mode, opener, focus, source) {
       closeFrom(level, true); // silent: replacing a menu is not "all menus closed"
       const el = UI.el('div', 'menu');
       el.tabIndex = -1;
@@ -88,7 +88,7 @@
       ctx.layer.appendChild(el);
       const parentLeft = level > 0 && stack[level - 1] ? stack[level - 1].onLeft : false;
       const onLeft = UI.place(el, anchorRect, mode, parentLeft);
-      const m = { el, rows, entries: list, active: -1, onLeft, opener, level };
+      const m = { el, rows, entries: list, active: -1, onLeft, opener, level, source };
       stack[level] = m;
       wire(m);
       if (focus) el.focus({ preventScroll: true });
@@ -163,7 +163,7 @@
       const e = m.entries[i];
       if (!e || e.kind !== 'folder') return;
       const row = m.rows[i];
-      const sub = open(m.level + 1, ctx.entriesOf(e.node), row.getBoundingClientRect(), 'side', row, focusFirst);
+      const sub = open(m.level + 1, ctx.entriesOf(e.node), row.getBoundingClientRect(), 'side', row, focusFirst, e.node.id);
       m.rows.forEach((r) => r.classList.remove('open'));
       row.classList.add('open');
       if (focusFirst) move(sub, 1, -1);
@@ -214,12 +214,44 @@
 
     function closeAll() { closeFrom(0); }
 
+    const entryKey = (e) => (!e ? null : e.kind === 'sep' ? 'sep:' + e.sep.id : e.node ? 'n:' + e.node.id : null);
+
+    /**
+     * Rebuilds the rows of every open menu in place (after a separator or bookmark change),
+     * keeping the menus open where they are. getEntries(source) -> entries | null (gone);
+     * barOpener(source) -> the bar element that opens the top menu | null.
+     */
+    function refresh(getEntries, barOpener) {
+      for (let level = 0; level < stack.length; level++) {
+        const m = stack[level];
+        const list = getEntries(m.source);
+        let opener = null;
+        if (level === 0) opener = barOpener(m.source);
+        else {
+          const p = stack[level - 1];
+          const i = p.entries.findIndex((e) => e.kind === 'folder' && e.node.id === m.source);
+          if (i >= 0) { opener = p.rows[i]; opener.classList.add('open'); }
+        }
+        if (!list || !opener) { closeFrom(level); return; }
+        const activeKey = entryKey(m.entries[m.active]);
+        m.entries = list.length ? list : [{ kind: 'empty' }];
+        m.rows = m.entries.map((e) => ctx.buildRow(e));
+        m.el.replaceChildren(...m.rows);
+        m.opener = opener;
+        m.active = -1;
+        const ai = activeKey ? m.entries.findIndex((e) => entryKey(e) === activeKey) : -1;
+        if (ai >= 0) setActive(m, ai, false);
+      }
+      ctx.onChange();
+    }
+
     return {
-      open: (entries, rect, opener, focusFirst) => {
-        const m = open(0, entries, rect, 'below', opener, true);
+      open: (entries, rect, opener, focusFirst, source) => {
+        const m = open(0, entries, rect, 'below', opener, true, source);
         if (focusFirst) move(m, 1, -1);
         return m;
       },
+      refresh,
       closeAll,
       isOpen: () => stack.length > 0,
       opener: () => (stack[0] ? stack[0].opener : null),

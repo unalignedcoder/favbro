@@ -9,7 +9,8 @@
 </head>
 <body>
   <div id="preview-wrap">
-    <div class="preview-label">Live preview <span class="hint">— right-click items to add separators; clicks open in background tabs</span></div>
+    <div class="preview-label">Preview <span class="hint">— every change on this page is saved and applied to all open tabs at once; there is nothing to apply.
+      Right-click items to add separators; clicks here open in background tabs.</span></div>
     <div id="preview-host"></div>
   </div>
 
@@ -32,42 +33,47 @@
     <!-- ===================== Display ===================== -->
     <section id="sec-display">
       <h2>Display</h2>
-      <fieldset class="radios" data-key="displayMode">
-        <label><input type="radio" name="displayMode" value="always"> Always visible</label>
-        <label><input type="radio" name="displayMode" value="hover"> Show on hover at the top edge</label>
-        <label><input type="radio" name="displayMode" value="addressbar"> Show when heading for the address bar</label>
-        <label><input type="radio" name="displayMode" value="hotkey"> Hotkey only</label>
-      </fieldset>
+      <div class="choices">
+        <div class="choice">
+          <label class="choice-head"><input type="radio" name="displayMode" value="always"> Always visible</label>
+          <div class="sub" data-mode="always">
+            <label class="check"><input type="radio" name="layout" value="overlay"> Overlay — the bar floats over the page</label>
+            <label class="check"><input type="radio" name="layout" value="push"> Push the page down</label>
+            <p class="hint">Pushing can disturb sites with fixed headers, which may end up under the bar.</p>
+          </div>
+        </div>
 
-      <div class="mode-opts" data-mode="hover">
-        <label class="slider">Trigger zone height <input type="range" data-key="hoverZone" min="1" max="60"> <output></output> px</label>
-        <label class="slider">Show delay <input type="range" data-key="hoverShowDelay" min="0" max="1500" step="50"> <output></output> ms</label>
-        <label class="slider">Hide delay <input type="range" data-key="hoverHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
+        <div class="choice">
+          <label class="choice-head"><input type="radio" name="displayMode" value="hover"> Show on hover at the top edge</label>
+          <div class="sub" data-mode="hover">
+            <label class="slider">Trigger zone height <input type="range" data-key="hoverZone" min="1" max="60"> <output></output> px</label>
+            <label class="slider">Show delay <input type="range" data-key="hoverShowDelay" min="0" max="1500" step="50"> <output></output> ms</label>
+            <label class="slider">Hide delay <input type="range" data-key="hoverHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
+          </div>
+        </div>
+
+        <div class="choice">
+          <label class="choice-head"><input type="radio" name="displayMode" value="addressbar"> Show when heading for the address bar</label>
+          <div class="sub" data-mode="addressbar">
+            <label class="check"><input type="checkbox" data-key="abRequireBlur"> Only when the page also loses focus right after (e.g. a click in the address bar or toolbar)</label>
+            <label class="slider">Hide delay <input type="range" data-key="abHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
+            <p class="hint">A heuristic: the bar appears when the mouse leaves the page through its top edge.
+              Extensions can't detect address-bar focus, so Ctrl+L, Alt+D and F6 can't trigger it — use the hotkey for that.</p>
+          </div>
+        </div>
+
+        <div class="choice">
+          <label class="choice-head"><input type="radio" name="displayMode" value="hotkey"> Hotkey only</label>
+          <div class="sub" data-mode="hotkey" data-always-enabled>
+            <p>"Toggle FavBro bar": <kbd id="hotkey">not set</kbd>
+              <button type="button" id="open-shortcuts">Choose hotkey…</button></p>
+            <p class="hint" id="shortcuts-note"></p>
+            <p class="hint">The hotkey also works in the other modes: in "Always visible" it hides/shows the bar, otherwise it shows
+              the bar until pressed again (or Esc). The bar then has keyboard focus: ←/→ move, ↓ or Enter opens a folder, Esc leaves.
+              Avoid Ctrl+Shift+B — that toggles the native bar.</p>
+          </div>
+        </div>
       </div>
-
-      <div class="mode-opts" data-mode="addressbar">
-        <label class="check"><input type="checkbox" data-key="abRequireBlur"> Only when the page also loses focus right after (e.g. a click in the address bar or toolbar)</label>
-        <label class="slider">Hide delay <input type="range" data-key="abHideDelay" min="0" max="3000" step="50"> <output></output> ms</label>
-        <p class="hint">This is a heuristic: the bar appears when the mouse leaves the page through its top edge.
-          Extensions cannot detect address-bar focus, so Ctrl+L, Alt+D and F6 can't trigger it — use the hotkey for that.</p>
-      </div>
-
-      <h3>Layout</h3>
-      <fieldset class="radios" data-key="layout">
-        <label><input type="radio" name="layout" value="overlay"> Overlay — the bar floats over the page</label>
-        <label><input type="radio" name="layout" value="push"> Push the page down</label>
-      </fieldset>
-      <p class="hint">Push applies to "Always visible" only. It can disturb sites with fixed headers, which may end up under the bar.</p>
-    </section>
-
-    <!-- ===================== Hotkey ===================== -->
-    <section id="sec-hotkey">
-      <h2>Hotkey</h2>
-      <p>"Toggle FavBro bar": <kbd id="hotkey">not set</kbd></p>
-      <p><button type="button" id="open-shortcuts">Change shortcut…</button> <span class="hint" id="shortcuts-note"></span></p>
-      <p class="hint">Works in every display mode. In "Always visible" it hides/shows the bar; otherwise it shows the bar until pressed again (or Esc).
-        When the bar appears this way it gets keyboard focus: ←/→ move, ↓ or Enter opens a folder, Esc leaves.
-        Avoid Ctrl+Shift+B — that toggles the native bar.</p>
     </section>
 
     <!-- ===================== Folders & menus ===================== -->
@@ -164,6 +170,11 @@
 
     <details id="diag">
       <summary>Diagnostics</summary>
+      <p class="hint">Checks whether FavBro is running in each open tab. Tabs opened before FavBro was installed or reloaded
+        may need it injected (or a page reload).</p>
+      <p><button type="button" id="check-tabs">Check open tabs</button>
+        <button type="button" id="inject-tabs">Start FavBro in all web tabs</button></p>
+      <pre id="tab-report"></pre>
       <p class="hint">Shows the raw bookmarks tree exactly as this browser exposes it to extensions (useful to check how Vivaldi's
         native separators appear). Nothing leaves this page.</p>
       <button type="button" id="dump-tree">Dump bookmarks tree</button>
