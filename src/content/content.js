@@ -1,9 +1,15 @@
 /* FavBro — content script bootstrap (top frame only). Draws the bar in a closed shadow root. */
 (function () {
   'use strict';
+  // Startup record, readable by the options page's tab check even if startup fails.
+  const status = (globalThis.__favbroStatus = { stage: 'start', at: Date.now(), error: '' });
+  try {
   const FB = globalThis.FavBro;
-  if (!FB || window.top !== window) return;
-  if (!(document.documentElement instanceof HTMLElement)) return; // XML / SVG documents
+  if (!FB) { status.stage = 'no FavBro namespace (shared scripts not loaded)'; return; }
+  if (window.top !== window) { status.stage = 'not top frame'; return; }
+  if (!document.documentElement) { status.stage = 'no documentElement'; return; }
+  if (document.documentElement.namespaceURI !== 'http://www.w3.org/1999/xhtml') { status.stage = 'not an HTML document'; return; }
+  status.stage = 'host';
   // No "already running" flag: after an extension reload the browser may reuse this script
   // world, and a stale flag would keep the bar from ever appearing. Older/duplicate instances
   // are removed through the replace event below instead.
@@ -77,6 +83,7 @@
   const faviconBase = chrome.runtime.getURL('/_favicon/');
   const favSize = (devicePixelRatio || 1) > 1 ? 32 : 16;
 
+  status.stage = 'bar';
   const bar = FB.ui.createBar({
     root, host, preview: false,
     faviconUrl: (url) => faviconBase + '?pageUrl=' + encodeURIComponent(url) + '&size=' + favSize,
@@ -112,6 +119,7 @@
     }
   }
 
+  status.stage = 'display';
   const display = FB.createDisplay({ host, bar, onChange: (v) => applyPush(v) });
 
   // ---------- data ----------
@@ -179,6 +187,7 @@
     }
   };
 
+  status.stage = 'listeners';
   chrome.runtime.onMessage.addListener(onMessage);
   chrome.storage.onChanged.addListener(onStorage);
 
@@ -205,5 +214,10 @@
     } catch (e) { /* context already gone */ }
   }
 
+  status.stage = 'running';
   loadAll();
+  } catch (e) {
+    status.error = String((e && e.stack) || e);
+    console.error('[FavBro] startup failed at ' + status.stage, e);
+  }
 })();

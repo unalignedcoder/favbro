@@ -320,6 +320,15 @@
           (t.treeLoaded ? '' : ', bookmarks not loaded') + (t.error ? ` — last error: ${t.error}` : ''));
       } else {
         lines.push(`✘ ${host(t.url)} — not running${t.why && t.why !== 'timeout' ? ' (' + t.why + ')' : ''}`);
+        const p = t.probe;
+        if (t.probeError) lines.push(`    can't inspect this tab: ${t.probeError}`);
+        else if (p) {
+          if (!p.status) lines.push(`    FavBro's content script never started here (shared scripts loaded: ${p.namespace ? 'yes' : 'no'}, page: ${p.readyState})`);
+          else {
+            lines.push(`    stopped at stage "${p.status.stage}"`);
+            if (p.status.error) lines.push('    error: ' + p.status.error.split('\n').slice(0, 4).join('\n           '));
+          }
+        }
       }
     }
     const other = r.data.length - web.length;

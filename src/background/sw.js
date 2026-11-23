@@ -132,6 +132,23 @@ importScripts(
           st = await ping(t.id);
         } catch (e) { st = { running: false, why: String(e.message || e) }; }
       }
+      if (!st || !st.running) {
+        // Read FavBro's startup record from the tab's extension world, even if startup failed.
+        try {
+          const [res] = await chrome.scripting.executeScript({
+            target: { tabId: t.id },
+            func: () => ({
+              namespace: Object.keys(globalThis.FavBro || {}).length,
+              ui: !!(globalThis.FavBro && globalThis.FavBro.ui && globalThis.FavBro.ui.createBar),
+              status: globalThis.__favbroStatus || null,
+              readyState: document.readyState,
+            }),
+          });
+          st = Object.assign({ running: false }, st, { probe: res && res.result });
+        } catch (e) {
+          st = Object.assign({ running: false }, st, { probeError: String(e.message || e) });
+        }
+      }
       out.push(Object.assign({ id: t.id, url: t.url, web: true }, st || { running: false }));
     }
     return out;
