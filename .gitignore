@@ -1,0 +1,17 @@
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Packaging output
+*.zip
+*.crx
+*.pem
+dist/
+
+# Local backups / scratch
+favbro-backup*.json
+node_modules/
