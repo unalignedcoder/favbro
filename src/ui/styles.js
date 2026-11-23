@@ -109,5 +109,36 @@
 }
 .dialog button.primary { background: var(--focus); color: #fff; border-color: transparent; }
 .dialog button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.dialog { min-width: 340px; }
+.dlg-title { font-weight: 600; }
+.dialog .field { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 8px; margin: 0 0 8px; }
+.dialog input {
+  font: inherit; color: inherit; background: var(--bar-bg-solid, transparent); border: 1px solid var(--border);
+  border-radius: 5px; padding: 4px 8px; min-width: 0; outline: none; user-select: text; -webkit-user-select: text;
+}
+.dialog input:focus { border-color: var(--focus); }
+.dlg-error { color: #d33; min-height: 1em; margin: 0 0 6px; font-size: .92em; }
+.dlg-error:empty { display: none; }
+
+.toast {
+  position: fixed; pointer-events: auto; right: 14px; top: calc(var(--fb-h) + 10px);
+  display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 14px;
+  background: var(--menu-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.24); max-width: min(520px, 90vw);
+}
+.toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast button {
+  font: inherit; color: var(--focus); background: transparent; border: 0; padding: 2px 6px; cursor: pointer; font-weight: 600;
+}
+
+/* drag and drop */
+.ghost {
+  position: fixed; pointer-events: none; padding: 3px 8px; border-radius: 4px; opacity: .9;
+  background: var(--menu-bg); color: var(--fg); border: 1px solid var(--border);
+  box-shadow: 0 4px 12px rgba(0,0,0,.25); white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+}
+.drop-line { position: fixed; pointer-events: none; background: var(--focus); border-radius: 1px; }
+.drop-into { box-shadow: inset 0 0 0 2px var(--focus); }
+.dragging { opacity: .45; }
 `;
 })(globalThis);

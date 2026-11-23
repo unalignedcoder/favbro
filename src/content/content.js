@@ -80,6 +80,13 @@
     }
   }
 
+  /** Raw reply {ok, data, error} (for edits, whose errors are shown to the user). */
+  async function request(msg) {
+    if (!FB.contextAlive()) { teardown(); return null; }
+    try { return await chrome.runtime.sendMessage(msg); }
+    catch (e) { if (FB.isInvalidatedError(e)) teardown(); return { ok: false, error: String(e.message || e) }; }
+  }
+
   const faviconBase = chrome.runtime.getURL('/_favicon/');
   const favSize = (devicePixelRatio || 1) > 1 ? 32 : 16;
 
@@ -92,8 +99,12 @@
       openAll: (folderId) => send({ type: MSG.OPEN_ALL, folderId }),
       sepAdd: (folderId, afterId) => send({ type: MSG.SEP_ADD, folderId, afterId }),
       sepDelete: (id) => send({ type: MSG.SEP_DELETE, id }),
+      sepMove: (id, folderId, afterId) => send({ type: MSG.SEP_MOVE, id, folderId, afterId }),
       openOptions: () => send({ type: 'fb:openOptions' }),
+      bm: (op, args) => request({ type: MSG.BM, op, args }),
+      undo: () => request({ type: MSG.UNDO }),
     },
+    pageInfo: () => (/^(https?|file|ftp):/i.test(location.href) ? { title: document.title || location.href, url: location.href } : null),
     onMenuChange: (open) => display.setMenuOpen(open),
     onEscape: () => display.escape(),
   });

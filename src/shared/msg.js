@@ -10,6 +10,9 @@
     OPEN_ALL: 'fb:openAll',              // cs -> sw : {folderId}
     SEP_ADD: 'fb:sepAdd',                // cs -> sw : {folderId, afterId}
     SEP_DELETE: 'fb:sepDelete',          // cs -> sw : {id}
+    SEP_MOVE: 'fb:sepMove',              // cs -> sw : {id, folderId, afterId}
+    BM: 'fb:bm',                         // cs -> sw : {op: update|create|move|remove, args} (user-requested edits)
+    UNDO: 'fb:undo',                     // cs -> sw : undo the last change
     TOGGLE: 'fb:toggle',                 // sw -> cs
     PING: 'fb:ping',                     // sw -> cs : status for the options page diagnostics
     CHECK_TABS: 'fb:checkTabs',          // options -> sw : ping all tabs

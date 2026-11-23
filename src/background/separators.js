@@ -60,6 +60,34 @@
     await save(list.filter((s) => s.id !== id), list);
   });
 
+  /** Moves a FavBro separator to another slot. */
+  FB.sepMove = (id, folderId, afterId) => FB.serial(async () => {
+    const list = await load();
+    const s = list.find((x) => x.id === id);
+    if (!s) return;
+    // The moved one wins over a separator already sitting in the target slot.
+    const next = list
+      .filter((x) => x.id === id || !(x.folderId === String(folderId) && (x.afterId || null) === (afterId || null)))
+      .map((x) => (x.id === id ? Object.assign({}, x, { folderId: String(folderId), afterId: afterId == null ? null : String(afterId) }) : x));
+    await save(next, list);
+  });
+
+  /** Undo: put separators back (by id: existing ones are updated, missing ones re-added). */
+  FB.sepRestore = (items) => FB.serial(async () => {
+    const list = await load();
+    for (const it of items) {
+      const i = list.findIndex((x) => x.id === it.id);
+      if (i >= 0) list[i] = Object.assign({}, it);
+      else list.push(Object.assign({}, it));
+    }
+    await save(list);
+  });
+
+  /** Undo of a separator change: restore the whole previous list. */
+  FB.sepReplaceAll = (items) => FB.serial(async () => {
+    await chrome.storage.local.set({ [KEY]: dedupe(Array.isArray(items) ? items : []) });
+  });
+
   /** Replace or merge a list of {folderId, afterId} (from import). */
   FB.sepImport = (items, mode) => FB.serial(async () => {
     const base = mode === 'replace' ? [] : await load();

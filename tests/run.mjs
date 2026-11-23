@@ -28,12 +28,37 @@ function makeChrome(treeSpec, { idBase = 100, barTitle = 'Favorites bar' } = {})
   ] });
   const clone = (n) => JSON.parse(JSON.stringify(n));
   const store = {};
+  const syncStore = {};
   const bookmarks = {
     getTree: async () => [clone(root)],
     get: async (id) => { const n = nodes.get(String(id)); if (!n) throw new Error("Can't find bookmark"); return [clone(n)]; },
     getChildren: async (id) => { const n = nodes.get(String(id)); if (!n || !n.children) throw new Error("Can't find parent"); return n.children.map(clone); },
     getSubTree: async (id) => [clone(nodes.get(String(id)))],
+    // Write API, Chromium semantics. Each change also queues the event the browser would fire.
+    create: async ({ parentId, index, title, url }) => {
+      const p = nodes.get(String(parentId));
+      const n = mk(url !== undefined ? { title, url } : { title, children: [] }, p.id);
+      p.children.splice(index == null ? p.children.length : index, 0, n);
+      return clone(n);
+    },
+    update: async (id, ch) => { const n = nodes.get(String(id)); Object.assign(n, ch); return clone(n); },
+    move: async (id, { parentId, index }) => {
+      const n = nodes.get(String(id));
+      const oldParent = nodes.get(n.parentId);
+      const oldIndex = oldParent.children.indexOf(n);
+      let i = index == null ? nodes.get(parentId).children.length : index;
+      if (oldParent.id === parentId && i > oldIndex) i--; // index counted with the node still present
+      oldParent.children.splice(oldIndex, 1);
+      nodes.get(parentId).children.splice(i, 0, n);
+      n.parentId = parentId;
+      events.push(['moved', n.id, { parentId, index: i, oldParentId: oldParent.id, oldIndex }]);
+      return clone(n);
+    },
+    remove: async (id) => { const info = ops.remove(String(id)); events.push(['removed', String(id), info]); },
+    removeTree: async (id) => { const info = ops.remove(String(id)); events.push(['removed', String(id), info]); },
   };
+  const events = [];
+  const session = {};
   // test-only mutators that mimic the browser + return the event info chrome would send
   const ops = {
     move(id, parentId, index) {
@@ -57,6 +82,8 @@ function makeChrome(treeSpec, { idBase = 100, barTitle = 'Favorites bar' } = {})
     },
     ids: (folderId) => nodes.get(folderId).children.map((c) => c.id),
     byTitle: (t) => [...nodes.values()].find((n) => n.title === t).id,
+    title: (id) => nodes.get(id).title,
+    url: (id) => nodes.get(id).url,
   };
   const chrome = {
     bookmarks,
@@ -66,16 +93,28 @@ function makeChrome(treeSpec, { idBase = 100, barTitle = 'Favorites bar' } = {})
         set: async (o) => { Object.assign(store, structuredClone(o)); },
         remove: async (k) => { [].concat(k).forEach((x) => delete store[x]); },
       },
-      sync: { get: async () => ({}), set: async () => {} },
+      sync: { get: async () => ({ ...syncStore }), set: async (o) => { Object.assign(syncStore, o); } },
+      session: {
+        get: async (k) => { const o = {}; for (const x of [].concat(k)) if (x in session) o[x] = structuredClone(session[x]); return o; },
+        set: async (o) => { Object.assign(session, structuredClone(o)); },
+        setAccessLevel: () => {},
+      },
     },
     runtime: { id: 'test', sendMessage: async () => ({ ok: true }) },
     i18n: { getMessage: (k) => k },
   };
-  return { chrome, ops, store };
+  /** Delivers queued bookmark events to the service worker's separator handlers. */
+  const flush = async (FB) => {
+    while (events.length) {
+      const [kind, id, info] = events.shift();
+      if (kind === 'moved') await FB.sepOnMoved(id, info); else await FB.sepOnRemoved(id, info);
+    }
+  };
+  return { chrome, ops, store, flush, syncStore };
 }
 
 function load(chrome, files, extra = {}) {
-  const ctx = vm.createContext({ chrome, console, crypto: globalThis.crypto, TextEncoder, setTimeout, clearTimeout, structuredClone, ...extra });
+  const ctx = vm.createContext({ chrome, console, crypto: globalThis.crypto, TextEncoder, URL, setTimeout, clearTimeout, structuredClone, ...extra });
   ctx.globalThis = ctx;
   for (const f of files) vm.runInContext(readFileSync(join(ROOT, f), 'utf8'), ctx, { filename: f });
   return ctx.FavBro;
@@ -281,6 +320,103 @@ await test('import reports separators whose anchors are missing', async () => {
   assert.equal(res.notFound, 1);
 });
 
+console.log('editing');
+
+const EDIT_FILES = [...SW_FILES, 'src/background/edit.js'];
+const titles = (A, folderId) => A.ops.ids(folderId).map((id) => A.ops.title(id));
+
+await test('delete + undo: bookmark comes back in place, separator re-anchored to the new copy', async () => {
+  const A = makeChrome(structuredClone(ABCD));
+  const FB = load(A.chrome, EDIT_FILES);
+  await FB.sepAdd('1', 'b');                                   // A B | C D
+  await FB.bmOp('remove', { id: 'b' });
+  await A.flush(FB);                                           // browser event -> separator moves to after A
+  assert.deepEqual(await SEPS(A.store), ['1:a']);
+  const u = await FB.bmUndo();
+  assert.equal(u.kind, 'delete');
+  assert.deepEqual(titles(A, '1'), ['A', 'B', 'C', 'D']);
+  const newB = A.ops.ids('1')[1];
+  assert.notEqual(newB, 'b');
+  assert.deepEqual(await SEPS(A.store), ['1:' + newB]);       // A B | C D again
+});
+
+await test('delete folder + undo: whole subtree and its separators restored with new IDs', async () => {
+  const A = makeChrome([{ id: 'f', title: 'F', children: [
+    { id: 'x', title: 'X', url: 'https://x/' }, { id: 'g', title: 'G', children: [{ id: 'y', title: 'Y', url: 'https://y/' }] }] },
+  ...structuredClone(ABCD)]);
+  const FB = load(A.chrome, EDIT_FILES);
+  await FB.sepAdd('f', 'x');
+  await FB.sepAdd('g', null);
+  await FB.bmOp('remove', { id: 'f' });
+  await A.flush(FB);
+  assert.deepEqual(await SEPS(A.store), []);
+  await FB.bmUndo();
+  const f2 = A.ops.byTitle('F');
+  const g2 = A.ops.byTitle('G');
+  assert.deepEqual(titles(A, '1'), ['F', 'A', 'B', 'C', 'D']);
+  assert.deepEqual(titles(A, f2), ['X', 'G']);
+  assert.deepEqual(titles(A, g2), ['Y']);
+  assert.deepEqual(await SEPS(A.store), [`${f2}:${A.ops.byTitle('X')}`, `${g2}:null`].sort());
+});
+
+await test('move within a folder (down and up) and undo', async () => {
+  const A = makeChrome(structuredClone(ABCD));
+  const FB = load(A.chrome, EDIT_FILES);
+  await FB.bmOp('move', { id: 'a', parentId: '1', beforeId: 'd' });   // B C A D
+  assert.deepEqual(titles(A, '1'), ['B', 'C', 'A', 'D']);
+  await FB.bmOp('move', { id: 'd', parentId: '1', beforeId: 'b' });   // D B C A
+  assert.deepEqual(titles(A, '1'), ['D', 'B', 'C', 'A']);
+  await FB.bmOp('move', { id: 'b', parentId: '1', beforeId: null });  // D C A B (to the end)
+  assert.deepEqual(titles(A, '1'), ['D', 'C', 'A', 'B']);
+  await FB.bmUndo(); await FB.bmUndo(); await FB.bmUndo();
+  assert.deepEqual(titles(A, '1'), ['A', 'B', 'C', 'D']);
+});
+
+await test('a folder cannot be moved into itself or a subfolder', async () => {
+  const A = makeChrome([{ id: 'f', title: 'F', children: [{ id: 'g', title: 'G', children: [] }] }]);
+  const FB = load(A.chrome, EDIT_FILES);
+  await assert.rejects(FB.bmOp('move', { id: 'f', parentId: 'g', beforeId: null }), /intoItself/);
+  await assert.rejects(FB.bmOp('move', { id: 'f', parentId: 'f', beforeId: null }), /intoItself/);
+});
+
+await test('edit + create (with address cleanup) and undo', async () => {
+  const A = makeChrome(structuredClone(ABCD));
+  const FB = load(A.chrome, EDIT_FILES);
+  await FB.bmOp('update', { id: 'a', title: 'Alpha', url: 'example.com' });
+  assert.equal(A.ops.title('a'), 'Alpha');
+  assert.equal(A.ops.url('a'), 'https://example.com');
+  await assert.rejects(FB.bmOp('update', { id: 'a', url: 'http://' }), /badUrl/);
+  const c = await FB.bmOp('create', { parentId: '1', beforeId: 'c', title: 'New' });
+  assert.deepEqual(titles(A, '1'), ['Alpha', 'B', 'New', 'C', 'D']);
+  await FB.bmUndo();                                           // undo create
+  assert.deepEqual(titles(A, '1'), ['Alpha', 'B', 'C', 'D']);
+  await FB.bmUndo();                                           // undo edit
+  assert.equal(A.ops.title('a'), 'A');
+  assert.equal(A.ops.url('a'), 'https://a/');
+  assert.equal(await FB.bmUndo(), null);                       // nothing left
+  assert.ok(c.id);
+});
+
+await test('roots are locked; editing can be switched off', async () => {
+  const A = makeChrome(structuredClone(ABCD));
+  const FB = load(A.chrome, EDIT_FILES);
+  await assert.rejects(FB.bmOp('remove', { id: '1' }), /locked/);
+  A.syncStore.allowEdit = false;
+  await assert.rejects(FB.bmOp('remove', { id: 'a' }), /editingOff/);
+});
+
+await test('separator changes can be undone; separators can be moved', async () => {
+  const A = makeChrome(structuredClone(ABCD));
+  const FB = load(A.chrome, EDIT_FILES);
+  await FB.recordSepUndo(); await FB.sepAdd('1', 'a');
+  const id = A.store.separators[0].id;
+  await FB.recordSepUndo(); await FB.sepMove(id, '1', 'c');
+  assert.deepEqual(await SEPS(A.store), ['1:c']);
+  await FB.bmUndo();
+  assert.deepEqual(await SEPS(A.store), ['1:a']);
+  await FB.bmUndo();
+  assert.deepEqual(await SEPS(A.store), []);
+});
 console.log('translations');
 
 await test('every message key used in the code exists in _locales/en/messages.json (and none is unused)', async () => {
@@ -310,6 +446,8 @@ await test('every message key used in the code exists in _locales/en/messages.js
   for (const f of files) {
     const src = readFileSync(f, 'utf8');
     for (const [re, keys] of patterns) for (const m of src.matchAll(re)) keys(m[1]).forEach((k) => used.add(k));
+    // Keys chosen at run time (lookup tables, a ? 'x' : 'y'): any quoted string equal to a key.
+    if (f.endsWith('.js')) for (const m of src.matchAll(/'([A-Za-z0-9_]+)'/g)) if (m[1] in messages) used.add(m[1]);
   }
   const missing = [...used].filter((k) => !(k in messages));
   assert.equal(missing.join(', '), '', 'keys used but not defined');

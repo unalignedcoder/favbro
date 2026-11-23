@@ -29,7 +29,10 @@
       openAll: (folderId) => send({ type: FB.MSG.OPEN_ALL, folderId }),
       sepAdd: (folderId, afterId) => send({ type: FB.MSG.SEP_ADD, folderId, afterId }),
       sepDelete: (id) => send({ type: FB.MSG.SEP_DELETE, id }),
+      sepMove: (id, folderId, afterId) => send({ type: FB.MSG.SEP_MOVE, id, folderId, afterId }),
       openOptions: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+      bm: (op, args) => chrome.runtime.sendMessage({ type: FB.MSG.BM, op, args }).catch((e) => ({ ok: false, error: e.message })),
+      undo: () => chrome.runtime.sendMessage({ type: FB.MSG.UNDO }).catch((e) => ({ ok: false, error: e.message })),
     },
   });
   preview.setVisible(true);

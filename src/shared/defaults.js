@@ -25,6 +25,7 @@
     folderOpen: 'click',       // click | hover
     folderHoverDelay: 250,     // ms
     openAllConfirm: 10,        // confirm "open all" above this many bookmarks (0 = always ask)
+    allowEdit: true,           // edit / rename / delete / new folder / drag and drop from the bar
     densityPreset: 'normal',   // compact | normal | comfortable | custom
     spacing: 4,                // px between items (bar) / horizontal padding (menus)
     barHeight: 30,

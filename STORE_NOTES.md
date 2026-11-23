@@ -14,7 +14,7 @@ FavBro replaces the new tab page with its own: the user's bookmarks bar and a se
 
 | Permission | Justification |
 |---|---|
-| `bookmarks` | Needed to read the bookmarks folder the user chooses so it can be shown in the bar; FavBro never modifies bookmarks. |
+| `bookmarks` | Needed to read the bookmarks folder the user chooses so it can be shown in the bar, and to change bookmarks when the user explicitly asks from the bar (edit, rename, delete, new folder, drag and drop; can be turned off). |
 | `storage` | Needed to save the user's settings and FavBro's own separator positions (stored as bookmark IDs) in the browser's extension storage. |
 | `favicon` | Needed to show each bookmark's site icon from the browser's own favicon cache, without any network request. |
 | `scripting` | Needed to draw the bar in tabs that were already open when FavBro is installed or updated, so they don't have to be reloaded. |

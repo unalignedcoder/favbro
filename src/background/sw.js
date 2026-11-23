@@ -5,6 +5,7 @@ importScripts(
   '../shared/vivaldi.js',
   '../shared/tree.js',
   'separators.js',
+  'edit.js',
   'actions.js'
 );
 
@@ -16,7 +17,7 @@ importScripts(
   // Files injected into already-open tabs on install/update (same list as the manifest).
   const CONTENT_FILES = [
     'src/shared/defaults.js', 'src/shared/i18n.js', 'src/shared/msg.js', 'src/shared/icons.js',
-    'src/ui/styles.js', 'src/ui/menu.js', 'src/ui/ctxmenu.js', 'src/ui/bar.js',
+    'src/ui/styles.js', 'src/ui/menu.js', 'src/ui/ctxmenu.js', 'src/ui/dialogs.js', 'src/ui/dnd.js', 'src/ui/bar.js',
     'src/content/display.js', 'src/content/content.js',
   ];
 
@@ -91,8 +92,11 @@ importScripts(
         }
         case MSG.OPEN: return void (await FB.openUrl(String(msg.url), msg.where, tab));
         case MSG.OPEN_ALL: return void (await FB.openAll(String(msg.folderId), tab));
-        case MSG.SEP_ADD: return void (await FB.sepAdd(msg.folderId, msg.afterId));
-        case MSG.SEP_DELETE: return void (await FB.sepDelete(String(msg.id)));
+        case MSG.SEP_ADD: await FB.recordSepUndo(); return void (await FB.sepAdd(msg.folderId, msg.afterId));
+        case MSG.SEP_DELETE: await FB.recordSepUndo(); return void (await FB.sepDelete(String(msg.id)));
+        case MSG.SEP_MOVE: await FB.recordSepUndo(); return void (await FB.sepMove(String(msg.id), msg.folderId, msg.afterId));
+        case MSG.BM: return FB.bmOp(String(msg.op), msg.args);
+        case MSG.UNDO: return FB.bmUndo();
         case 'fb:validate': return void FB.scheduleValidate(0);
         case 'fb:sepImport': {
           // Only from FavBro's own extension pages (the options page), never from content scripts.

@@ -5,8 +5,9 @@ A custom favorites bar for Microsoft Edge, Google Chrome and Vivaldi.
 FavBro draws its own bar at the top of every web page, showing the contents of a
 bookmarks folder you choose. Unlike the native favorites bar, its look is fully
 customizable (density, sizes, folder icons, theme) and it supports **separators**.
-FavBro never creates, modifies or deletes your bookmarks: separators live only in
-FavBro's own storage.
+Separators live only in FavBro's own storage, never in your bookmarks. FavBro changes your bookmarks only when you
+edit them from the bar (edit, rename, delete, new folder, add this page, drag and drop), and every change can be undone;
+editing can be switched off in the options.
 
 ## Install (unpacked)
 
@@ -29,6 +30,9 @@ FavBro's own storage.
 - Folders open dropdowns with nested submenus; overflow "»" menu; keyboard navigation.
 - Items on the left or centered.
 - Its own new tab page: the bar plus a search box (browser default engine, Google, Bing, Qwant, Yandex, Claude, ChatGPT or Grok), following the system theme.
+- Edit bookmarks from the bar: right-click › Edit / Rename / Delete / New folder / Add this page here;
+  drag and drop to reorder or move into folders (separators too). Undo for the last 10 changes per browser session
+  (right-click › Undo, the Undo button in the message, or Ctrl+Z while the bar has focus).
 - Native-like clicks: left = current tab, middle / Ctrl = background tab, Shift = new window,
   middle-click on a folder = open all.
 - Separators (right-click → Insert separator before / after), kept in place when bookmarks
@@ -102,8 +106,6 @@ Regenerate the toolbar icons:
 
 ## Possible later features
 
-- Editing / renaming bookmarks from the bar.
-- Drag-and-drop reordering.
 - Syncing separators through browser sync.
 
 ## Privacy

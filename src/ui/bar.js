@@ -28,7 +28,9 @@
    * cfg: {
    *   root: ShadowRoot | Element, host: Element (for outside-click detection), preview: bool,
    *   faviconUrl(url) -> string,
-   *   actions: { open(url, where), openAll(folderId), sepAdd(folderId, afterId), sepDelete(id), openOptions() },
+   *   actions: { open(url, where), openAll(folderId), sepAdd(folderId, afterId), sepDelete(id), sepMove(id, folderId, afterId),
+ *              openOptions(), bm(op, args) -> Promise<{ok, data, error}>, undo() -> Promise<{ok, data}> },
+ *   pageInfo() -> {title, url} | null   (the page the bar is on, for "Add this page here")
    *   onMenuChange(open: bool), onEscape()
    * }
    */
@@ -351,7 +353,7 @@
     });
     wrap.addEventListener('pointerdown', (ev) => {
       if (!ev.target.closest('.ctx')) ctxm.close();
-      if (!ev.target.closest('.menu') && !ev.target.closest('.item') && !ev.target.closest('.dialog')) menus.closeAll();
+      if (!ev.target.closest('.menu, .item, .dialog, .toast, .sep, .placeholder')) menus.closeAll();
       kbMode = false;
     });
 
@@ -432,28 +434,206 @@
     // Keys pressed inside FavBro are ours: don't let page shortcuts see them.
     for (const type of ['keydown', 'keyup', 'keypress']) wrap.addEventListener(type, (ev) => ev.stopPropagation());
 
+    // ---------- editing bookmarks (all changes go through the background worker) ----------
+    let undoTop = null; // {kind, title} of the most recent change, for the "Undo …" menu item
+    const canEdit = () => !!(S.settings.allowEdit && cfg.actions.bm);
+    const onSession = (changes, area) => {
+      if (area === 'session' && changes.undoStack) {
+        const s = changes.undoStack.newValue || [];
+        undoTop = s[s.length - 1] || null;
+      }
+    };
+    try {
+      chrome.storage.onChanged.addListener(onSession);
+      chrome.storage.session.get('undoStack').then((r) => {
+        const s = r.undoStack || [];
+        undoTop = s[s.length - 1] || null;
+      }).catch(() => {});
+    } catch (e) { /* no access */ }
+
+    const UNDO_TEXT = { delete: 'undoDelete', edit: 'undoEdit', move: 'undoMove', create: 'undoCreate', sep: 'undoSep' };
+    const DONE_TEXT = { delete: 'toastDeleted', edit: 'toastEdited', move: 'toastMoved', create: 'toastCreated' };
+    const ERR_TEXT = { locked: 'errLocked', badUrl: 'errBadUrl', editingOff: 'errEditingOff', intoItself: 'errIntoItself' };
+    const undoLabel = (u) => FB.t('ctxUndo', FB.t(UNDO_TEXT[u.kind] || 'undoSep', u.title || FB.t('untitled')));
+
+    async function bmCall(op, args) {
+      pin();
+      const r = await cfg.actions.bm(op, args);
+      if (!r || !r.ok) {
+        UI.toast(layer, FB.t('toastFailed', FB.t(ERR_TEXT[r && r.error] || 'errUnknown')));
+        return null;
+      }
+      const d = r.data || {};
+      if (DONE_TEXT[d.kind]) UI.toast(layer, FB.t(DONE_TEXT[d.kind], d.title || FB.t('untitled')), { label: FB.t('toastUndo'), run: doUndo });
+      return d;
+    }
+
+    async function doUndo() {
+      pin();
+      const r = await cfg.actions.undo();
+      if (!r || !r.ok) UI.toast(layer, FB.t('toastFailed', FB.t('errUnknown')), null, 4000);
+      else UI.toast(layer, r.data ? FB.t('toastUndone') : FB.t('toastNothingToUndo'), null, 3000);
+    }
+
+    function urlOk(u) {
+      let s = String(u || '').trim();
+      if (!s) return false;
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+      try { new URL(s); return true; } catch (e) { return false; }
+    }
+
+    async function editEntry(e) {
+      const n = e.node;
+      const folder = e.kind === 'folder';
+      const fields = [{ name: 'title', label: FB.t('dlgName'), value: n.title || '' }];
+      if (!folder) fields.push({ name: 'url', label: FB.t('dlgUrl'), value: n.url || '' });
+      const v = await UI.prompt(layer, {
+        title: FB.t(folder ? 'dlgRenameTitle' : 'dlgEditTitle'), fields, ok: FB.t('btnSave'),
+        validate: (x) => (!folder && !urlOk(x.url) ? FB.t('errBadUrl') : ''),
+      });
+      if (v) bmCall('update', { id: n.id, title: v.title, url: folder ? undefined : v.url });
+    }
+
+    function countItems(n) {
+      let c = 0;
+      (function walk(x) { for (const k of x.children || []) { c++; walk(k); } })(n);
+      return c;
+    }
+
+    async function deleteEntry(e) {
+      if (e.kind === 'folder') {
+        const c = countItems(e.node);
+        if (c > 0 && !(await UI.confirm(layer, FB.t('confirmDeleteFolder', UI.label(e.node), c), FB.t('btnDelete')))) return;
+      }
+      bmCall('remove', { id: e.node.id });
+    }
+
+    async function newFolder(slot) {
+      const v = await UI.prompt(layer, {
+        title: FB.t('dlgNewFolderTitle'), ok: FB.t('btnCreate'),
+        fields: [{ name: 'title', label: FB.t('dlgName'), value: FB.t('newFolderDefault') }],
+      });
+      if (v) bmCall('create', { parentId: slot.folderId, beforeId: slot.beforeId, title: v.title });
+    }
+
+    function addPage(slot) {
+      const p = cfg.pageInfo && cfg.pageInfo();
+      if (p) bmCall('create', { parentId: slot.folderId, beforeId: slot.beforeId, title: p.title, url: p.url });
+    }
+
+    /** Where something lands relative to an entry: {folderId, beforeId, afterId}. */
+    function slotOf(e, where) {
+      if (e.kind === 'empty') return { folderId: e.folderId, beforeId: null, afterId: null };
+      if (where === 'into') {
+        const kids = e.node.children || [];
+        return { folderId: e.node.id, beforeId: null, afterId: kids.length ? kids[kids.length - 1].id : null };
+      }
+      const f = S.folders.get(e.folderId);
+      if (!f) return null;
+      const kids = f.children || [];
+      if (e.kind === 'sep') {
+        const i = e.sep.afterId ? kids.findIndex((k) => k.id === e.sep.afterId) : -1;
+        return { folderId: f.id, beforeId: kids[i + 1] ? kids[i + 1].id : null, afterId: e.sep.afterId };
+      }
+      const i = e.index;
+      if (where === 'before') return { folderId: f.id, beforeId: e.node.id, afterId: i > 0 ? kids[i - 1].id : null };
+      return { folderId: f.id, beforeId: kids[i + 1] ? kids[i + 1].id : null, afterId: e.node.id };
+    }
+
+    function isInside(targetId, node) {
+      let found = false;
+      (function walk(x) { for (const k of x.children || []) { if (k.id === targetId) found = true; walk(k); } })(node);
+      return found;
+    }
+
+    // ---------- drag and drop ----------
+    UI.createDnd({
+      root, wrap, layer, rowEntry,
+      canDrag: (e) => {
+        const ok = e.kind === 'sep' || (canEdit() && !!e.node && ['link', 'folder', 'nsep'].includes(e.kind));
+        if (ok) pin();
+        return ok;
+      },
+      label: (e) => (e.kind === 'sep' || e.kind === 'nsep' ? '—' : UI.label(e.node)),
+      canDropInto: (d, target) => target.kind === 'folder' && !(d.node && (d.node.id === target.node.id || isInside(target.node.id, d.node))),
+      openFolder: (x) => { if (x === more || x.classList.contains('item')) openBarMenu(x, false); },
+      drop: (d, hit) => {
+        const slot = slotOf(hit.entry, hit.where);
+        if (!slot) return;
+        if (d.kind === 'sep') {
+          pin();
+          cfg.actions.sepMove(d.sep.id, slot.folderId, slot.afterId);
+          return;
+        }
+        if (slot.beforeId === d.node.id || (slot.afterId === d.node.id && hit.where !== 'into')) return; // no change
+        if (d.kind === 'folder' && (slot.folderId === d.node.id || isInside(slot.folderId, d.node))) return;
+        bmCall('move', { id: d.node.id, parentId: slot.folderId, beforeId: slot.beforeId });
+      },
+    });
+
+    // Ctrl+Z while FavBro has focus (not inside a dialog's text field).
+    wrap.addEventListener('keydown', (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && ev.key.toLowerCase() === 'z' && canEdit() && ev.target.tagName !== 'INPUT') {
+        ev.preventDefault();
+        doUndo();
+      }
+    });
+
     // ---------- context menu ----------
     wrap.addEventListener('contextmenu', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
+      if (ev.target.closest('.dialog, .toast')) return;
       const t = ev.target.closest('.item, .row, .sep, .hsep, .placeholder');
       const e = t && t !== more ? rowEntry.get(t) : null;
-      const list = [];
+      const edit = canEdit();
+      const groups = [];
+
+      // 1. the item itself
+      if (edit && e && e.node && (e.kind === 'link' || e.kind === 'folder')) {
+        const folder = e.kind === 'folder';
+        groups.push([
+          { label: FB.t(folder ? 'ctxRename' : 'ctxEdit'), run: () => { pin(); editEntry(e); } },
+          { label: FB.t(folder ? 'ctxDeleteFolder' : 'ctxDelete'), run: () => { pin(); deleteEntry(e); } },
+        ]);
+      } else if (edit && e && e.kind === 'nsep') {
+        groups.push([{ label: FB.t('ctxDelete'), run: () => { pin(); deleteEntry(e); } }]);
+      }
+
+      // 2. adding things next to it (or at the end of the bar)
+      if (edit) {
+        const slot = e ? slotOf(e, 'after') : (S.tree ? { folderId: S.tree.id, beforeId: null } : null);
+        if (slot) {
+          const add = [{ label: FB.t('ctxNewFolder'), run: () => { pin(); newFolder(slot); } }];
+          if (cfg.pageInfo && cfg.pageInfo()) add.push({ label: FB.t('ctxAddPage'), run: () => addPage(slot) });
+          groups.push(add);
+        }
+      }
+
+      // 3. separators
       if (e && e.kind === 'sep') {
-        list.push({ label: FB.t('ctxDeleteSeparator'), run: () => { pin(); cfg.actions.sepDelete(e.sep.id); } });
+        groups.push([{ label: FB.t('ctxDeleteSeparator'), run: () => { pin(); cfg.actions.sepDelete(e.sep.id); } }]);
       } else if (e && e.node && e.folderId) {
         const folder = S.folders.get(e.folderId);
         const prev = folder && e.index > 0 ? folder.children[e.index - 1].id : null;
-        list.push({ label: FB.t('ctxInsertSepBefore'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, prev); } });
-        list.push({ label: FB.t('ctxInsertSepAfter'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, e.node.id); } });
+        groups.push([
+          { label: FB.t('ctxInsertSepBefore'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, prev); } },
+          { label: FB.t('ctxInsertSepAfter'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, e.node.id); } },
+        ]);
       } else if (e && e.kind === 'empty' && e.folderId) {
-        list.push({ label: FB.t('ctxInsertSep'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, null); } });
+        groups.push([{ label: FB.t('ctxInsertSep'), run: () => { pin(); cfg.actions.sepAdd(e.folderId, null); } }]);
       }
-      if (list.length) list.push({ sep: true });
-      list.push({ label: FB.t('ctxSettings'), run: () => cfg.actions.openOptions() });
+
+      // 4. undo, settings
+      const last = [];
+      if (edit && undoTop) last.push({ label: undoLabel(undoTop), run: () => doUndo() });
+      last.push({ label: FB.t('ctxSettings'), run: () => cfg.actions.openOptions() });
+      groups.push(last);
+
+      const list = [];
+      groups.forEach((gr, i) => { if (i) list.push({ sep: true }); list.push(...gr); });
       ctxm.open(ev.clientX, ev.clientY, list, root.activeElement && root.activeElement.classList.contains('menu') ? root.activeElement : null);
     });
-
     // ---------- outside interactions ----------
     const onDocDown = (ev) => {
       if (cfg.host && ev.composedPath().includes(cfg.host)) return;
@@ -512,6 +692,7 @@
         ro.disconnect();
         clearTimeout(hoverTimer); clearTimeout(hoverClose);
         document.removeEventListener('pointerdown', onDocDown, { capture: true });
+        try { chrome.storage.onChanged.removeListener(onSession); } catch (e) { /* gone */ }
         window.removeEventListener('resize', onResize);
         style.remove();
         wrap.remove();

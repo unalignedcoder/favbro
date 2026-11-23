@@ -40,6 +40,8 @@
         "src/ui/styles.js",
         "src/ui/menu.js",
         "src/ui/ctxmenu.js",
+        "src/ui/dialogs.js",
+        "src/ui/dnd.js",
         "src/ui/bar.js",
         "src/content/display.js",
         "src/content/content.js"
