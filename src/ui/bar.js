@@ -263,6 +263,7 @@
         const bg = ev.button === 1 || ev.ctrlKey || ev.metaKey;
         const where = bg ? 'background' : ev.shiftKey ? 'window' : 'current';
         cfg.actions.open(e.node.url, where);
+        if (bg) pin(); // opened in the background: the menu stays for more
         return bg ? 'keep' : 'close';
       }
       if (e.kind === 'folder' && (ev.button === 1 || ev.ctrlKey || ev.shiftKey || ev.metaKey)) {
@@ -439,14 +440,14 @@
       const e = t && t !== more ? rowEntry.get(t) : null;
       const list = [];
       if (e && e.kind === 'sep') {
-        list.push({ label: 'Delete separator', run: () => cfg.actions.sepDelete(e.sep.id) });
+        list.push({ label: 'Delete separator', run: () => { pin(); cfg.actions.sepDelete(e.sep.id); } });
       } else if (e && e.node && e.folderId) {
         const folder = S.folders.get(e.folderId);
         const prev = folder && e.index > 0 ? folder.children[e.index - 1].id : null;
-        list.push({ label: 'Insert separator before', run: () => cfg.actions.sepAdd(e.folderId, prev) });
-        list.push({ label: 'Insert separator after', run: () => cfg.actions.sepAdd(e.folderId, e.node.id) });
+        list.push({ label: 'Insert separator before', run: () => { pin(); cfg.actions.sepAdd(e.folderId, prev); } });
+        list.push({ label: 'Insert separator after', run: () => { pin(); cfg.actions.sepAdd(e.folderId, e.node.id); } });
       } else if (e && e.kind === 'empty' && e.folderId) {
-        list.push({ label: 'Insert separator', run: () => cfg.actions.sepAdd(e.folderId, null) });
+        list.push({ label: 'Insert separator', run: () => { pin(); cfg.actions.sepAdd(e.folderId, null); } });
       }
       if (list.length) list.push({ sep: true });
       list.push({ label: 'FavBro settings…', run: () => cfg.actions.openOptions() });
@@ -458,10 +459,18 @@
       if (cfg.host && ev.composedPath().includes(cfg.host)) return;
       closeMenus();
     };
-    const onBlurOrResize = () => closeMenus();
+    // Menus deliberately stay open when the page loses focus (e.g. while the user edits bookmarks
+    // in the browser's favorites manager, the open menu updates live). A click in the page, Esc or
+    // a window resize closes them.
+    const onResize = () => closeMenus();
     document.addEventListener('pointerdown', onDocDown, { capture: true, passive: true });
-    window.addEventListener('blur', onBlurOrResize);
-    window.addEventListener('resize', onBlurOrResize, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+
+    /** After an action from a menu, keep it open: a hover-opened menu no longer auto-closes. */
+    function pin() {
+      openedByHover = false;
+      clearTimeout(hoverClose);
+    }
 
     // ---------- public API ----------
     return {
@@ -503,8 +512,7 @@
         ro.disconnect();
         clearTimeout(hoverTimer); clearTimeout(hoverClose);
         document.removeEventListener('pointerdown', onDocDown, { capture: true });
-        window.removeEventListener('blur', onBlurOrResize);
-        window.removeEventListener('resize', onBlurOrResize);
+        window.removeEventListener('resize', onResize);
         style.remove();
         wrap.remove();
       },
