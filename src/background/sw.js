@@ -1,0 +1,127 @@
+/* FavBro — background service worker. */
+importScripts(
+  '../shared/defaults.js',
+  '../shared/msg.js',
+  '../shared/vivaldi.js',
+  '../shared/tree.js',
+  'separators.js',
+  'actions.js'
+);
+
+(function (g) {
+  'use strict';
+  const FB = g.FavBro;
+  const MSG = FB.MSG;
+
+  // Files injected into already-open tabs on install/update (same list as the manifest).
+  const CONTENT_FILES = [
+    'src/shared/defaults.js', 'src/shared/msg.js', 'src/shared/icons.js',
+    'src/ui/styles.js', 'src/ui/menu.js', 'src/ui/ctxmenu.js', 'src/ui/bar.js',
+    'src/content/display.js', 'src/content/content.js',
+  ];
+
+  // ---------- tree cache ----------
+  let cache = null; // {folderId, tree, fallback}
+
+  async function getTree() {
+    if (cache) return cache;
+    const settings = await FB.getSettings();
+    const { id, fallback } = await FB.resolveFolder(settings.folderId);
+    const tree = await FB.buildSubtree(id);
+    cache = { folderId: id, tree, fallback };
+    if (fallback) {
+      const r = await chrome.storage.local.get(FB.LOCAL.fallback);
+      if (!r[FB.LOCAL.fallback] || r[FB.LOCAL.fallback].missingId !== settings.folderId) {
+        await chrome.storage.local.set({ [FB.LOCAL.fallback]: { missingId: settings.folderId, at: Date.now() } });
+      }
+    }
+    return cache;
+  }
+
+  // ---------- broadcasting ----------
+  let importing = false;
+  let bcastTimer = null;
+
+  function invalidate() {
+    cache = null;
+    if (importing) return;
+    clearTimeout(bcastTimer);
+    bcastTimer = setTimeout(broadcast, 150);
+  }
+
+  async function broadcast() {
+    const tabs = await chrome.tabs.query({});
+    for (const t of tabs) {
+      chrome.tabs.sendMessage(t.id, { type: MSG.BOOKMARKS_CHANGED }, { frameId: 0 }).catch(() => {});
+    }
+  }
+
+  // ---------- bookmark events (top level so they wake the worker) ----------
+  chrome.bookmarks.onCreated.addListener(() => invalidate());
+  chrome.bookmarks.onChanged.addListener(() => invalidate());
+  chrome.bookmarks.onMoved.addListener((id, info) => { FB.sepOnMoved(id, info); invalidate(); });
+  chrome.bookmarks.onRemoved.addListener((id, info) => { FB.sepOnRemoved(id, info); invalidate(); });
+  // Sorting a folder: separators follow their anchor items, nothing to rewrite.
+  chrome.bookmarks.onChildrenReordered.addListener(() => invalidate());
+  if (chrome.bookmarks.onImportBegan) chrome.bookmarks.onImportBegan.addListener(() => { importing = true; });
+  if (chrome.bookmarks.onImportEnded) {
+    chrome.bookmarks.onImportEnded.addListener(() => {
+      importing = false;
+      invalidate();
+      FB.scheduleValidate();
+    });
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && 'folderId' in changes) {
+      cache = null;
+      chrome.storage.local.remove(FB.LOCAL.fallback);
+    }
+  });
+
+  // ---------- messages ----------
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (!msg || typeof msg.type !== 'string') return;
+    const tab = sender.tab;
+    const run = async () => {
+      switch (msg.type) {
+        case MSG.GET_DATA: {
+          const { tree, folderId } = await getTree();
+          return { tree, folderId };
+        }
+        case MSG.OPEN: return void (await FB.openUrl(String(msg.url), msg.where, tab));
+        case MSG.OPEN_ALL: return void (await FB.openAll(String(msg.folderId), tab));
+        case MSG.SEP_ADD: return void (await FB.sepAdd(msg.folderId, msg.afterId));
+        case MSG.SEP_DELETE: return void (await FB.sepDelete(String(msg.id)));
+        case 'fb:validate': return void FB.scheduleValidate(0);
+        default: return undefined;
+      }
+    };
+    run().then((r) => reply({ ok: true, data: r }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
+    return true;
+  });
+
+  // ---------- hotkey ----------
+  chrome.commands.onCommand.addListener(async (command, tab) => {
+    if (command !== 'toggle-bar') return;
+    if (!tab) [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab) chrome.tabs.sendMessage(tab.id, { type: MSG.TOGGLE }, { frameId: 0 }).catch(() => {});
+  });
+
+  // ---------- install / startup ----------
+  chrome.runtime.onInstalled.addListener(async (details) => {
+    FB.scheduleValidate();
+    if (details.reason === 'install') chrome.runtime.openOptionsPage();
+    const tabs = await chrome.tabs.query({});
+    for (const t of tabs) {
+      if (!t.url || !/^(https?|file):/i.test(t.url)) continue;
+      chrome.scripting.executeScript({ target: { tabId: t.id }, files: CONTENT_FILES }).catch(() => {});
+    }
+  });
+  chrome.runtime.onStartup.addListener(() => FB.scheduleValidate());
+  // Also on every worker start (covers re-enabling after a disable). Delayed so that the
+  // bookmark event that woke the worker is re-anchored first.
+  FB.scheduleValidate(3000);
+
+  chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+})(globalThis);

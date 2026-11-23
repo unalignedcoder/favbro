@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "FavBro",
+  "short_name": "FavBro",
+  "version": "0.1.0",
+  "description": "A customizable favorites bar with separators, drawn on every page from a bookmarks folder you choose.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "FavBro options",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "permissions": ["bookmarks", "storage", "favicon", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "src/background/sw.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "run_at": "document_start",
+      "all_frames": false,
+      "js": [
+        "src/shared/defaults.js",
+        "src/shared/msg.js",
+        "src/shared/icons.js",
+        "src/ui/styles.js",
+        "src/ui/menu.js",
+        "src/ui/ctxmenu.js",
+        "src/ui/bar.js",
+        "src/content/display.js",
+        "src/content/content.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["_favicon/*"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "commands": {
+    "toggle-bar": {
+      "description": "Toggle FavBro bar"
+    }
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  }
+}
