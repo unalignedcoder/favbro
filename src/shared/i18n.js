@@ -21,7 +21,20 @@
   FB.i18n = {
     apply(root) {
       const r = root || document;
-      for (const el of r.querySelectorAll('[data-i18n]')) el.textContent = FB.t(el.dataset.i18n);
+      for (const el of r.querySelectorAll('[data-i18n]')) {
+        const msg = FB.t(el.dataset.i18n);
+        const href = el.dataset.i18nHref;
+        const m = href && msg.match(/^([\s\S]*?)\[([^\]]+)\]([\s\S]*)$/);
+        if (!m) { el.textContent = msg; continue; }
+        // "text [linked words] text": the bracketed words become a link (built as nodes, no HTML parsing).
+        const a = document.createElement('a');
+        a.href = href;
+        a.title = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = m[2];
+        el.replaceChildren(m[1], a, m[3]);
+      }
       for (const el of r.querySelectorAll('[data-i18n-title]')) el.title = FB.t(el.dataset.i18nTitle);
       for (const el of r.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = FB.t(el.dataset.i18nPlaceholder);
       for (const el of r.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', FB.t(el.dataset.i18nAria));
