@@ -2,7 +2,7 @@
  *   FB.t(name, a, b)          -> message with $1, $2 replaced
  *   FB.tn(name, n, ...)       -> picks name_one (n === 1) or name_other, with $1 = n
  *   FB.i18n.apply(root)       -> fills [data-i18n] (text), [data-i18n-title], [data-i18n-placeholder],
- *                                [data-i18n-aria] (aria-label) in a page or subtree
+ *                                [data-i18n-aria] (aria-label), [data-i18n-alt] in a page or subtree
  * The browser chooses the language; missing translations fall back to English (default_locale). */
 (function (g) {
   'use strict';
@@ -38,6 +38,7 @@
       for (const el of r.querySelectorAll('[data-i18n-title]')) el.title = FB.t(el.dataset.i18nTitle);
       for (const el of r.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = FB.t(el.dataset.i18nPlaceholder);
       for (const el of r.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', FB.t(el.dataset.i18nAria));
+      for (const el of r.querySelectorAll('[data-i18n-alt]')) el.alt = FB.t(el.dataset.i18nAlt);
       if (r === document) {
         const lang = (chrome.i18n && chrome.i18n.getUILanguage && chrome.i18n.getUILanguage()) || 'en';
         document.documentElement.lang = lang;

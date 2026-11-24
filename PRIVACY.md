@@ -30,4 +30,8 @@ code, no external fonts or icons. Nothing is sent to the developer or to any thi
 **Permissions.** FavBro runs on all websites only so that it can draw its bar on them; it does not read or
 collect the content of the pages you visit.
 
+**Third-party links.** The options page and the README include a "Buy me a coffee" button. Its image is part of the
+extension, so nothing is loaded from buymeacoffee.com unless you click the button, which opens that site in a new tab.
+That site has its own privacy policy.
+
 **Contact.** Questions about this policy can be raised in the project's issue tracker.

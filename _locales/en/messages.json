@@ -230,6 +230,9 @@
   "errNewerFormat": { "message": "This backup was made by a newer FavBro (format $1). Please update FavBro.", "description": "$1 = format number." },
   "errSaveSeps": { "message": "Could not save separators.", "description": "Import error." },
 
+  "donateText": { "message": "FavBro is free. If you find it useful, you can support its development by buying me a coffee. Thank you!", "description": "Text above the Buy me a coffee button at the bottom of the options page." },
+  "donateAlt": { "message": "Buy me a coffee", "description": "Alternative text of the Buy me a coffee button image." },
+
   "ntTitle": { "message": "New tab", "description": "Title of FavBro's new tab page." },
   "ntSearch": { "message": "Search", "description": "Accessibility label of the search box and button." },
   "ntSearchWeb": { "message": "Search the web", "description": "Placeholder when the browser's default engine is used." },

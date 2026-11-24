@@ -124,6 +124,12 @@ Regenerate the toolbar icons:
 
 FavBro makes no network requests. See [PRIVACY.md](PRIVACY.md).
 
+## Support
+
+FavBro is free. If you find it useful, you can support its development:
+
+<a href="https://buymeacoffee.com/unalignedcoder" target="_blank"><img src="icons/buymeacoffee.png" alt="Buy me a coffee" width="218" height="61"></a>
+
 ## License
 
 [MIT](LICENSE)

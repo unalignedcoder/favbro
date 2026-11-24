@@ -453,7 +453,7 @@ await test('every message key used in the code exists in _locales/en/messages.js
   const patterns = [
     [/\bt\('([A-Za-z0-9_]+)'/g, (k) => [k]],                       // FB.t('k') / t('k')
     [/\btn\('([A-Za-z0-9_]+)'/g, (k) => [k + '_one', k + '_other']], // plural pair
-    [/data-i18n(?:-title|-placeholder|-aria)?="([A-Za-z0-9_]+)"/g, (k) => [k]],
+    [/data-i18n(?:-title|-placeholder|-aria|-alt)?="([A-Za-z0-9_]+)"/g, (k) => [k]],
     [/__MSG_([A-Za-z0-9_]+)__/g, (k) => [k]],
     [/(?:bar|note): '([A-Za-z0-9_]+)'/g, (k) => [k]],               // keys stored in BROWSER_INFO
   ];
