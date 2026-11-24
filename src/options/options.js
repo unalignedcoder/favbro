@@ -13,6 +13,7 @@
   const binfo = FB.BROWSER_INFO[browser] || FB.BROWSER_INFO.chrome;
   $('#browser-name').textContent = binfo.name;
   const barName = t(binfo.bar);
+  $('#newtab-how').textContent = t(binfo.newtab || 'newtabHowOther');
 
   // ---------------- live preview (same renderer as the real bar) ----------------
   const phost = $('#preview-host');

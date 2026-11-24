@@ -90,7 +90,11 @@
   "optHotkeyVivaldi": { "message": "In Vivaldi you can also assign it under Settings › Keyboard › Extensions.", "description": "Extra hint shown in Vivaldi." },
 
   "optNewtabTitle": { "message": "New tab page", "description": "Section heading." },
-  "optNewtabHint": { "message": "FavBro's new tab page shows the bar (always visible) and a search box, in your system's light or dark theme. Searching only sends your text to the engine below, like a normal visit to that site; FavBro itself sends nothing.", "description": "Hint." },
+  "optNewtabHint": { "message": "Use FavBro's minimal new tab page to keep your bookmarks bar available on new tabs. It shows the bar (always visible) and a search box, in your system's light or dark theme. Searching only sends your text to the engine below, like a normal visit to that site; FavBro itself sends nothing.", "description": "Hint." },
+  "newtabHowChrome": { "message": "Chrome uses FavBro's new tab page as soon as FavBro is installed. To turn it off or on again, go to Chrome's Settings › On startup.", "description": "How to enable/disable the new tab page, shown in Chrome." },
+  "newtabHowEdge": { "message": "Edge uses FavBro's new tab page as soon as FavBro is installed. To turn it off or on again, go to Edge's Settings › Start, home, and new tab page.", "description": "How to enable/disable the new tab page, shown in Edge." },
+  "newtabHowVivaldi": { "message": "Vivaldi doesn't use FavBro's new tab page until you choose it: in Settings › Tabs › New Tab Page, select \"Start Page\" and tick \"Controlled by Extension\". Untick it to go back to Vivaldi's own Start Page.", "description": "How to enable/disable the new tab page, shown in Vivaldi." },
+  "newtabHowOther": { "message": "Whether FavBro's new tab page is used is decided in your browser's settings, where you can turn it off or on.", "description": "How to enable/disable the new tab page, other browsers." },
   "optSearchWith": { "message": "Search with", "description": "Sub-heading for the search engine choice." },
   "engineDefault": { "message": "Browser default", "description": "Search engine choice: the browser's own default engine." },
   "optSearchHint": { "message": "\"Browser default\" uses the search engine set in your browser's settings.", "description": "Hint." },
