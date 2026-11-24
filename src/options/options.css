@@ -37,7 +37,7 @@ fieldset { border: 0; padding: 0; margin: 4px 0; }
 .radios.icons { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .ico { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; }
 .ico svg, .ico img { width: 18px; height: 18px; }
-label.slider { display: grid; grid-template-columns: 260px 1fr 46px 26px; align-items: center; gap: 8px; padding: 3px 0; }
+label.slider { display: grid; grid-template-columns: 260px minmax(0, 1fr) 46px minmax(26px, max-content); align-items: center; gap: 8px; padding: 3px 0; }
 label.slider output { text-align: right; font-variant-numeric: tabular-nums; }
 .inline-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
 .choices { display: flex; flex-direction: column; gap: 6px; }
