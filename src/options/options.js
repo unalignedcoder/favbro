@@ -209,6 +209,29 @@
     refreshPreview();
   });
 
+  // ---------------- browser pages (opt-in, needs the experiment flags) ----------------
+  // No stored setting: the granted optional permission is the setting (per browser profile).
+  const BP = FB.BROWSER_PAGE_ORIGINS;
+  async function showBrowserPages() {
+    let on = false;
+    for (const o of BP) { try { on = on || (await chrome.permissions.contains({ origins: [o] })); } catch (e) { /* unknown without the flag */ } }
+    $('#browser-pages').checked = on;
+  }
+  $('#browser-pages').addEventListener('change', async (ev) => {
+    const box = ev.target;
+    if (box.checked) {
+      let ok = false;
+      try { ok = await chrome.permissions.request({ origins: BP }); } catch (e) { ok = false; }
+      if (!ok) {
+        notice(t('bpNeedFlags'), { kind: 'info', actions: [{ label: t('bpOpenFlags'), run: () => chrome.tabs.create({ url: binfo.flags }) }] });
+      }
+    } else {
+      await chrome.permissions.remove({ origins: BP }).catch(() => {});
+    }
+    showBrowserPages();
+  });
+  showBrowserPages();
+
   // ---------------- hotkey ----------------
   async function showHotkey() {
     const cmds = await chrome.commands.getAll();

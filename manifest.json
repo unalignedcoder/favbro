@@ -24,6 +24,7 @@
     "newtab": "src/newtab/newtab.html"
   },
   "host_permissions": ["<all_urls>"],
+  "optional_host_permissions": ["chrome://*/*", "chrome-extension://*/*"],
   "background": {
     "service_worker": "src/background/sw.js"
   },

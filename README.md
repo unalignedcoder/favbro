@@ -46,8 +46,10 @@ editing can be switched off in the options.
 
 ## Known limitations
 
-- No bar on browser pages (`edge://`, `chrome://`, `vivaldi://`), the extension stores, or
-  the built-in PDF viewer: extensions can't run there.
+- No bar on browser pages (`edge://`, `chrome://`, `vivaldi://`), other extensions' pages or the built-in
+  PDF viewer, unless you turn on the browser's experiment flags *Extensions on chrome:// URLs* and *Extensions on
+  chrome-extension:// URLs* and then the option *Also show the bar on browser pages* (Options › Display). FavBro asks
+  for that access only when you tick the option. Extension store pages never get the bar.
 - FavBro's new tab page replaces the browser's while FavBro is enabled; it can't be switched off from the options (disable FavBro to get the browser's page back). The browser keeps the cursor in the address bar there, so the search box isn't focused automatically.
 - Separators don't sync automatically between devices (bookmark IDs differ per device). Use
   export / import.

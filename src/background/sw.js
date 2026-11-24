@@ -118,6 +118,48 @@ importScripts(
   // ---------- diagnostics: is the content script alive in each tab? ----------
   const isWebUrl = (u) => /^(https?|file):/i.test(u || '');
 
+  // ---------- opt-in: browser pages and other extensions' pages ----------
+  const BP_ID = 'favbro-browser-pages';
+  const OWN = chrome.runtime.getURL('');
+  let granted = []; // origins of FB.BROWSER_PAGE_ORIGINS the user granted
+
+  async function grantedBrowserPages() {
+    const out = [];
+    for (const o of FB.BROWSER_PAGE_ORIGINS) {
+      try { if (await chrome.permissions.contains({ origins: [o] })) out.push(o); } catch (e) { /* pattern unknown without the flag */ }
+    }
+    return out;
+  }
+
+  /** Can FavBro's content script run on this tab's page? */
+  const canRun = (u) => {
+    if (isWebUrl(u)) return true;
+    if (!u || u.startsWith(OWN)) return false; // FavBro's own pages draw their bar themselves
+    if (/^chrome:/i.test(u) || /^edge:/i.test(u) || /^vivaldi:/i.test(u)) return granted.includes('chrome://*/*');
+    if (/^chrome-extension:/i.test(u)) return granted.includes('chrome-extension://*/*');
+    return false;
+  };
+
+  /** (Un)registers the content script for the granted special pages; optionally starts it in open tabs. */
+  async function syncBrowserPages(injectOpen) {
+    granted = await grantedBrowserPages();
+    try { await chrome.scripting.unregisterContentScripts({ ids: [BP_ID] }); } catch (e) { /* not registered */ }
+    if (!granted.length) return;
+    try {
+      await chrome.scripting.registerContentScripts([{
+        id: BP_ID, matches: granted, excludeMatches: [OWN + '*'], js: CONTENT_FILES,
+        runAt: 'document_start', allFrames: false, persistAcrossSessions: true,
+      }]);
+    } catch (e) { console.warn('[FavBro] browser pages:', e); return; }
+    if (!injectOpen) return;
+    for (const t of await chrome.tabs.query({})) {
+      if (!isWebUrl(t.url) && canRun(t.url)) chrome.scripting.executeScript({ target: { tabId: t.id }, files: CONTENT_FILES }).catch(() => {});
+    }
+  }
+  grantedBrowserPages().then((g) => { granted = g; });
+  if (chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => syncBrowserPages(true));
+  if (chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => syncBrowserPages(false));
+
   function ping(tabId) {
     return Promise.race([
       chrome.tabs.sendMessage(tabId, { type: MSG.PING }, { frameId: 0 }).catch((e) => ({ running: false, why: String(e.message || e) })),
@@ -126,10 +168,11 @@ importScripts(
   }
 
   async function checkTabs(inject) {
+    granted = await grantedBrowserPages();
     const tabs = await chrome.tabs.query({});
     const out = [];
     for (const t of tabs) {
-      if (!isWebUrl(t.url)) { out.push({ id: t.id, url: t.url || '', web: false }); continue; }
+      if (!canRun(t.url)) { out.push({ id: t.id, url: t.url || '', web: false }); continue; }
       let st = await ping(t.id);
       if ((!st || !st.running) && inject) {
         try {
@@ -185,12 +228,13 @@ importScripts(
     FB.scheduleValidate();
     if (details.reason === 'install') chrome.runtime.openOptionsPage();
     const tabs = await chrome.tabs.query({});
+    await syncBrowserPages(false);
     for (const t of tabs) {
-      if (!isWebUrl(t.url)) continue;
+      if (!canRun(t.url)) continue;
       chrome.scripting.executeScript({ target: { tabId: t.id }, files: CONTENT_FILES }).catch(() => {});
     }
   });
-  chrome.runtime.onStartup.addListener(() => FB.scheduleValidate());
+  chrome.runtime.onStartup.addListener(() => { FB.scheduleValidate(); syncBrowserPages(false); });
   // Also on every worker start (covers re-enabling after a disable). Delayed so that the
   // bookmark event that woke the worker is re-anchored first.
   FB.scheduleValidate(3000);

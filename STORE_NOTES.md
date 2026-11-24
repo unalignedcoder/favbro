@@ -19,6 +19,7 @@ FavBro replaces the new tab page with its own: the user's bookmarks bar and a se
 | `favicon` | Needed to show each bookmark's site icon from the browser's own favicon cache, without any network request. |
 | `scripting` | Needed to draw the bar in tabs that were already open when FavBro is installed or updated, so they don't have to be reloaded. |
 | `search` | Needed so the search box on FavBro's new tab page can search with the user's default search engine. |
+| Optional: `chrome://*/*`, `chrome-extension://*/*` | Requested only if the user ticks "Also show the bar on browser pages" (works only with the browser's experiment flags turned on), to draw the bar on browser pages and other extensions' pages. Never requested by default. |
 | Host access to all sites (`<all_urls>`) | Needed to draw the bar on every page the user visits; FavBro does not read or collect page content. |
 
 ## Remote code
