@@ -21,9 +21,9 @@
 
   FB.BROWSER_INFO = {
     // bar / note / newtab are message keys (_locales)
-    edge: { name: 'Microsoft Edge', shortcuts: 'edge://extensions/shortcuts', flags: 'edge://flags/#extensions-on-chrome-urls', bar: 'barNameFavorites', newtab: 'newtabHowEdge' },
-    chrome: { name: 'Google Chrome', shortcuts: 'chrome://extensions/shortcuts', flags: 'chrome://flags/#extensions-on-chrome-urls', bar: 'barNameBookmarks', newtab: 'newtabHowChrome' },
-    vivaldi: { name: 'Vivaldi', shortcuts: 'vivaldi://extensions/shortcuts', flags: 'vivaldi://flags/#extensions-on-chrome-urls', bar: 'barNameBookmarks', note: 'optHotkeyVivaldi', newtab: 'newtabHowVivaldi' },
-    opera: { name: 'Opera', shortcuts: 'opera://extensions/shortcuts', flags: 'opera://flags/#extensions-on-chrome-urls', bar: 'barNameBookmarks', newtab: 'newtabHowOther' },
+    edge: { name: 'Microsoft Edge', shortcuts: 'edge://extensions/shortcuts', bar: 'barNameFavorites', newtab: 'newtabHowEdge' },
+    chrome: { name: 'Google Chrome', shortcuts: 'chrome://extensions/shortcuts', bar: 'barNameBookmarks', newtab: 'newtabHowChrome' },
+    vivaldi: { name: 'Vivaldi', shortcuts: 'vivaldi://extensions/shortcuts', bar: 'barNameBookmarks', note: 'optHotkeyVivaldi', newtab: 'newtabHowVivaldi' },
+    opera: { name: 'Opera', shortcuts: 'opera://extensions/shortcuts', bar: 'barNameBookmarks', newtab: 'newtabHowOther' },
   };
 })(globalThis);

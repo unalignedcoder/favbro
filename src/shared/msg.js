@@ -20,10 +20,6 @@
     REPLACE_EVENT: 'favbro:replace',     // DOM event: a newer instance asks older ones to leave
   };
 
-  // Opt-in "browser pages": only usable with the browsers' experiment flags
-  // #extensions-on-chrome-urls / #extensions-on-extension-urls (optional_host_permissions).
-  FB.BROWSER_PAGE_ORIGINS = ['chrome://*/*', 'chrome-extension://*/*'];
-
   FB.isScriptUrl = (url) => /^\s*javascript:/i.test(url || '');
 
   /** True when the extension context of this (content) script is still alive. */
