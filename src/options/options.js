@@ -217,30 +217,14 @@
     for (const o of BP) { try { on = on || (await chrome.permissions.contains({ origins: [o] })); } catch (e) { /* unknown without the flag */ } }
     $('#browser-pages').checked = on;
   }
-  function bpMessage(text) {
-    $('#bp-msg-text').textContent = text || '';
-    $('#bp-msg').hidden = !text;
-  }
-  $('#bp-flags').addEventListener('click', (ev) => { ev.preventDefault(); chrome.tabs.create({ url: binfo.flags }); });
-
-  /** permissions.request, reporting the browser's own reason when it refuses. */
-  async function requestOrigins(origins) {
-    try { return { ok: await chrome.permissions.request({ origins }) }; }
-    catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
-  }
-
   $('#browser-pages').addEventListener('change', async (ev) => {
     const box = ev.target;
-    bpMessage('');
     if (box.checked) {
-      // Both kinds of pages at once; if the browser rejects that (e.g. one of the two flags isn't
-      // available in this version), try browser pages alone.
-      let r = await requestOrigins(BP);
-      if (!r.ok && r.error) {
-        const r2 = await requestOrigins([BP[0]]);
-        if (r2.ok) r = r2; else r = { ok: false, error: r2.error || r.error };
+      let ok = false;
+      try { ok = await chrome.permissions.request({ origins: BP }); } catch (e) { ok = false; }
+      if (!ok) {
+        notice(t('bpNeedFlags'), { kind: 'info', actions: [{ label: t('bpOpenFlags'), run: () => chrome.tabs.create({ url: binfo.flags }) }] });
       }
-      if (!r.ok) bpMessage(r.error ? t('bpNeedFlags') + ' ' + t('bpBrowserSaid', r.error) : t('bpDeclined'));
     } else {
       await chrome.permissions.remove({ origins: BP }).catch(() => {});
     }

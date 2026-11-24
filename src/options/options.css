@@ -84,8 +84,6 @@ dialog h3 { margin-top: 0; }
 ul { padding-left: 20px; }
 code { font: 12.5px ui-monospace, Consolas, monospace; }
 
-.bp-msg { font-size: 12.5px; color: var(--fg); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 6px; padding: 6px 10px; margin: 4px 0 6px 26px; }
-.bp-msg[hidden] { display: none; }
 .donate { text-align: center; margin: 28px 0 8px; }
 .donate p { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
 .donate img { display: inline-block; vertical-align: middle; }
