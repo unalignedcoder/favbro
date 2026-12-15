@@ -4,7 +4,7 @@ Justifications for the Chrome Web Store and Microsoft Edge Add-ons dashboards.
 
 ## Single purpose
 
-FavBro shows a bookmarks folder chosen by the user as a customizable bar, with separators, at the top or bottom of web pages and on its new tab page.
+FavBro shows a bookmarks folder chosen by the user as a customizable bar, with separators, at the top of web pages and on its new tab page.
 
 ## New tab page
 
